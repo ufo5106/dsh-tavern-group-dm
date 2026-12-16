@@ -4,6 +4,10 @@
   <strong>繁體中文</strong> · <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
+<p>
+  <img src="./assets/banner.jpg" alt="群聊劇場 · Group DM 介紹圖" width="100%" />
+</p>
+
 <h1>🎭 群聊劇場 · Group DM</h1>
 
 <p>
@@ -163,6 +167,7 @@ dsh-tavern-group-dm/
 ├── README.md                         # 本說明文件（繁體中文）
 ├── README.zh-CN.md                   # 說明文件（簡體中文）
 ├── assets/
+│   ├── banner.jpg                    # 專案介紹橫幅圖
 │   └── group-dm-blank-stage-v2.json  # 標準 SillyTavern V2 空白舞台卡（下載兜底）
 ├── cards/
 │   └── group-dm-blank-stage.json     # 隨插件內建的 DSH 工作區格式空白 DM 舞台卡
