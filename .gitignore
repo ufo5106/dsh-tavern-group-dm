@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.tavern-entry.mjs
+.tavern-status.json
+.tavern-restart.json
+.tavern-disabled
+.tavern-source.json
