@@ -233,6 +233,7 @@ export function apply(ctx, options = {}) {
     const { state: nextState, character } = await castStore.updateCharacter(id, targetId, {
       memberGen: (Number(existing.memberGen) || 1) + 1,
       needsRebuild: true,
+      estimatedTokens: 0,
       ...(compiled ? {
         compiledMeta: {
           prefixTokens: compiled.prefixTokens,

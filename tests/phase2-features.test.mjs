@@ -321,8 +321,16 @@ test('searchCharacterLore & read_own_lore tool: CJK weighted scoring, opening pr
         {
           uid: '12',
           comment: '北境风雪',
-          key: ['北境'],
-          content: '凛冬时节北境常有暴雪封路。',
+          key: ['北境', '银月密令', '钟楼'],
+          content: '凛冬时节北境常有暴雪封路。' + '风雪细节。'.repeat(180),
+          constant: false,
+          enabled: true
+        },
+        {
+          uid: '13',
+          comment: '银月守则',
+          key: ['银月密令'],
+          content: '第三条目验证默认最多召回 2 条限制。',
           constant: false,
           enabled: true
         }
@@ -411,6 +419,12 @@ test('searchCharacterLore & read_own_lore tool: CJK weighted scoring, opening pr
   assert.ok(parsedMacro.matches[0].content.includes('阿哲'))
   assert.ok(!parsedMacro.matches[0].content.includes('{{char}}'))
   assert.ok(!parsedMacro.matches[0].content.includes('{{user}}'))
+  assert.ok(parsedMacro.matches.length <= 2, 'read_own_lore defaults to max 2 matches')
+
+  // Long lore entries are cleanly truncated to <= 801 chars
+  const longLoreHits = JSON.parse(await capturedTasks[0].tools[0].execute({ query: '北境风雪' }))
+  const windEntry = longLoreHits.matches.find(m => m.id === '12')
+  assert.ok(windEntry && windEntry.content.length <= 801 && windEntry.content.endsWith('…'))
 
   // Character without loreEntries should NOT receive tools
   await consultCharacter({

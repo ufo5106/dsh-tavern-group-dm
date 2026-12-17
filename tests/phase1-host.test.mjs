@@ -11,6 +11,7 @@ import {
 import { parseActorJson } from '../lib/actor-pool.mjs'
 import { fitGameStateWithinBudget, MAX_GAME_DATA_BYTES } from '../lib/cast-store.mjs'
 import { buildDmPromptSection, buildDmTurnSection } from '../lib/dm-orchestrator.mjs'
+import { sanitizeStoryTextForActor } from '../lib/timeline-sync.mjs'
 
 function createMockTavern({
   gameId = 'game-1',
@@ -513,6 +514,8 @@ test('phase1 host flow: lightweight saveGameData, parallel consult_characters, t
   const promptText = await mock.promptSections[0].text({ gameId: 'game-1' })
   const turnTextBubbles = await mock.turnSections[0].text({ gameId: 'game-1' })
   assert.ok(promptText.includes('consult_characters'))
+  assert.ok(promptText.includes('submit_story'))
+  assert.ok(promptText.includes('空间隔离'))
   assert.ok(turnTextBubbles.includes('[[group_reply:<charId>]]'))
   assert.ok(turnTextBubbles.includes(`[${alice.id}] 爱丽丝`))
   assert.ok(turnTextBubbles.includes('离场角色'))
@@ -538,6 +541,8 @@ test('phase1 host flow: lightweight saveGameData, parallel consult_characters, t
   const toolOut = JSON.parse(toolRaw)
   assert.equal(toolOut.ok, true)
   assert.equal(toolOut.mode, 'bubbles')
+  assert.ok(toolOut.format_hint.includes('submit_story'))
+  assert.ok(toolOut.format_hint.includes('[[group_reply:<charId>]]'))
   assert.equal(toolOut.consultedCount, 2) // maxWakePerTurn = 2 (Alice & Bob)
   assert.equal(toolOut.characters[0].name, '爱丽丝')
   assert.equal(toolOut.characters[0].inner_thought_private, '他在打听地下室的消息，得装作不知道。')
@@ -564,8 +569,8 @@ test('phase1 host flow: lightweight saveGameData, parallel consult_characters, t
   assert.equal(alice1.privateNotes.length, 1)
   assert.equal(alice1.privateNotes[0].text, '林默正在打听旧仓库的事。')
 
-  // 6. Turn 2: Carol is still offscreen; Turn 2 settles with secret plot only Alice & Bob saw
-  await mock.settleTurn(2, '第2轮绝密正文：爱丽丝把旧仓库钥匙交给了林默。', 'tv-2')
+  // 6. Turn 2: Carol is still offscreen; Turn 2 settles with auxiliary tags + secret plot only Alice & Bob saw
+  await mock.settleTurn(2, '<acg_think>\n<!--\nsecret\n-->\nNPC: Alice\n</acg_think>\n\n[[group_reply:alice]]\n第2轮绝密正文：爱丽丝把旧仓库钥匙交给了林默。\n[[/group_reply]]', 'tv-2')
 
   // 7. Turn 3: Carol enters scene (present: true), Bob hangs (timeout test), antiSpoiler enabled
   await updateSettings({ gameId: 'game-1', patch: { antiSpoiler: true, maxWakePerTurn: 3 } })
@@ -588,6 +593,7 @@ test('phase1 host flow: lightweight saveGameData, parallel consult_characters, t
 
   assert.equal(aliceRes3.ok, true)
   assert.equal(aliceRes3.inner_thought_private, undefined)
+  assert.ok(!capturedPrompts.some(p => p.prompt.includes('acg_think') || p.prompt.includes('[[group_reply')), 'sanitized stories strip think blocks and bubble tags')
   assert.equal(bobRes3.ok, false) // Bob timed out gracefully without failing Alice or Carol!
   assert.ok(bobRes3.error.includes('超时'))
   assert.equal(carolRes3.ok, true)
@@ -685,22 +691,37 @@ test('RPC handlers (models, cards, rebuild-character, remove-character), timelin
 
   await mock.settleTurn(1, '第1轮正文', 'tv-1')
 
-  // Rebuild character manually via RPC
+  // Rebuild character manually via RPC resets memberGen, needsRebuild, and estimatedTokens
   const rebuilt = await rebuildChar({ gameId: 'game-1', charId })
   assert.equal(rebuilt.character.memberGen, 2)
   assert.equal(rebuilt.character.needsRebuild, true)
+  assert.equal(rebuilt.character.estimatedTokens, 0)
 
-  // Timeline edit with omitted turn marks all characters for rebuild & increments memberGen
+  // Timeline edit (e.g. dsh-tavern-autoproof proofread) preserves subagent sessions & cache
   await mock.emitTimelineChanged({ kind: 'edit' })
   const stateAfterEdit = await mock.handlers.get(`${pluginName}/state`)({ gameId: 'game-1' })
-  assert.equal(stateAfterEdit.characters[0].memberGen, 3)
+  assert.equal(stateAfterEdit.characters[0].memberGen, 2)
   assert.equal(stateAfterEdit.characters[0].needsRebuild, true)
   assert.deepEqual(stateAfterEdit.characters[0].witnessedTurns, [1])
+
+  // Clear needsRebuild on settle, then verify timeline regenerate & fork increment memberGen and reset tokens
+  await mock.handlers.get(`${pluginName}/update-character`)({ gameId: 'game-1', charId, patch: { estimatedTokens: 9000, needsRebuild: false } })
+  await mock.emitTimelineChanged({ kind: 'regenerate', turn: 1 })
+  const stateAfterRegen = await mock.handlers.get(`${pluginName}/state`)({ gameId: 'game-1' })
+  assert.equal(stateAfterRegen.characters[0].memberGen, 3)
+  assert.equal(stateAfterRegen.characters[0].needsRebuild, true)
+  assert.equal(stateAfterRegen.characters[0].estimatedTokens, 0)
 
   // Timeline fork increments memberGen
   await mock.emitTimelineChanged({ kind: 'fork' })
   const stateAfterFork = await mock.handlers.get(`${pluginName}/state`)({ gameId: 'game-1' })
   assert.equal(stateAfterFork.characters[0].memberGen, 4)
+
+  // Direct sanitizeStoryTextForActor check
+  assert.equal(
+    sanitizeStoryTextForActor('<acg_think>meta</acg_think>\n<!-- hidden -->\n<think>t</think>\n[[group_reply:c1]]你好[[/group_reply]]'),
+    '你好'
+  )
 
   // Remove character cleanly
   const removed = await removeChar({ gameId: 'game-1', charId })
@@ -760,6 +781,39 @@ test('Blank DM stage card auto-enables Group DM, persists locale, and ignoreBase
 
   const overridePrompt = buildDmPromptSection({ enabled: true, ignoreBasePersona: true })
   assert.ok(overridePrompt.includes('忽略底座单角设定覆写'))
+
+  // Fused mode consult_characters format_hint & needsRebuildCleared token self-healing
+  const fusedMock = createMockTavern({
+    gameId: 'game-fused',
+    cards: [{ path: 'cards/alice.png', name: '爱丽丝' }],
+    rawCards: { 'cards/alice.png': { data: { name: '爱丽丝', description: '调酒师' } } },
+    onRunTask: async () => ({
+      text: JSON.stringify({
+        inner_thought: '静观其变。',
+        emotion: '平静',
+        action_and_speech: '爱丽丝擦了擦杯子。',
+        private_note_update: '',
+        wants_to_leave: false
+      })
+    })
+  })
+  apply(fusedMock.ctx, { autoInstallBlankStage: false })
+  await fusedMock.handlers.get(`${pluginName}/update-settings`)({ gameId: 'game-fused', patch: { enabled: true, outputMode: 'fused' } })
+  const addFused = await fusedMock.handlers.get(`${pluginName}/add-character`)({ gameId: 'game-fused', cardId: 'cards/alice.png' })
+  const fCharId = addFused.addedCharacter.id
+  // Seed stale inflated tokens from v0.2.0 + needsRebuild: true
+  await fusedMock.handlers.get(`${pluginName}/update-character`)({ gameId: 'game-fused', charId: fCharId, patch: { needsRebuild: true, estimatedTokens: 12000 } })
+  fusedMock.setInFlight(true)
+  const fusedToolOut = JSON.parse(await fusedMock.registeredTools.get('consult_characters').execute(
+    { scene_context: '店里很安静。' },
+    { agent: { session: { id: 'game-fused' } }, signal: new AbortController().signal }
+  ))
+  assert.equal(fusedToolOut.mode, 'fused')
+  assert.ok(fusedToolOut.format_hint.includes('submit_story'))
+  await fusedMock.settleTurn(1, '第一轮正文。', 'tv-f1')
+  const fusedAfter = await fusedMock.handlers.get(`${pluginName}/state`)({ gameId: 'game-fused' })
+  assert.ok(fusedAfter.characters[0].estimatedTokens < 12000, 'stale inflated tokens self-healed on rebuild settle')
+  fusedMock.disposeAll()
 
   blankMock.disposeAll()
 })

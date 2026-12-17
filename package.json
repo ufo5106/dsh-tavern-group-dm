@@ -1,7 +1,7 @@
 {
   "name": "dsh-tavern-group-dm",
   "displayName": "群聊剧场 · DM与角色子代理",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "多角色群聊剧场插件：DM 编排、独立持久化角色子代理并行演绎与严格认知隔离。",
   "license": "MIT",
   "repository": "https://github.com/ufo5106/dsh-tavern-group-dm",
