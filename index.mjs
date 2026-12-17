@@ -1,3 +1,4 @@
+import { buildGroupContextSnapshot } from './lib/dm-orchestrator.mjs'
 import { createActorPool } from './lib/actor-pool.mjs'
 import { createCastStore } from './lib/cast-store.mjs'
 import { createDmOrchestrator } from './lib/dm-orchestrator.mjs'
@@ -7,6 +8,7 @@ import { createTimelineSync } from './lib/timeline-sync.mjs'
 
 export const name = 'dsh-tavern-group-dm'
 export const inject = ['tavern']
+const GROUP_CONTEXT_PROVIDER_SYMBOL = Symbol.for('dsh-tavern-group-dm.contextProvider')
 
 function cleanStr(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -58,7 +60,23 @@ export function apply(ctx, options = {}) {
     return state
   }
 
+  const latestContextByGame = new Map()
+  const contextProvider = gameId => {
+    const id = cleanStr(gameId)
+    return id ? (latestContextByGame.get(id) || null) : null
+  }
+  globalThis[GROUP_CONTEXT_PROVIDER_SYMBOL] = contextProvider
+
+  function rememberGameContext(gameId, state) {
+    const id = cleanStr(gameId)
+    if (!id || !state) return null
+    const snapshot = buildGroupContextSnapshot(state)
+    latestContextByGame.set(id, snapshot)
+    return snapshot
+  }
+
   async function presentState(gameId, state, baseCardOverride = null) {
+    rememberGameContext(gameId, state)
     const [turnState, baseCard] = await Promise.all([
       typeof tavern.getTurnState === 'function'
         ? tavern.getTurnState({ gameId }).catch(() => null)
@@ -74,9 +92,15 @@ export function apply(ctx, options = {}) {
   }
 
   async function publishGroupState(gameId, state) {
-    if (typeof tavern.publishState !== 'function') return
+    const snapshot = rememberGameContext(gameId, state)
     const presented = await presentState(gameId, state)
-    await tavern.publishState({ gameId, name: 'group-state', data: presented }).catch(() => {})
+    if (typeof tavern.publishState === 'function') {
+      await tavern.publishState({ gameId, name: 'group-state', data: presented }).catch(() => {})
+    }
+    const curTurn = Number(presented?.turnState?.turn)
+    if (snapshot && typeof tavern.publishOutput === 'function' && Number.isSafeInteger(curTurn) && curTurn >= 1) {
+      await tavern.publishOutput({ gameId, turn: curTurn, name: 'group-context', value: snapshot }).catch(() => {})
+    }
   }
 
   async function validateModelSelection(gameId, selection) {
@@ -340,6 +364,7 @@ export function apply(ctx, options = {}) {
   if (typeof tavern.onGameRemoved === 'function') {
     disposers.push(tavern.onGameRemoved(({ gameId } = {}) => {
       if (!gameId) return
+      latestContextByGame.delete(cleanStr(gameId))
       offscreenEngine.clearGame(gameId)
       dmOrchestrator.clearGame(gameId)
       actorPool.releaseGame(gameId)
@@ -354,6 +379,10 @@ export function apply(ctx, options = {}) {
   }
 
   const cleanup = () => {
+    if (globalThis[GROUP_CONTEXT_PROVIDER_SYMBOL] === contextProvider) {
+      delete globalThis[GROUP_CONTEXT_PROVIDER_SYMBOL]
+    }
+    latestContextByGame.clear()
     while (disposers.length) {
       const off = disposers.pop()
       try { off?.() } catch {}

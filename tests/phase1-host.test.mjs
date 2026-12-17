@@ -8,9 +8,14 @@ import {
   estimateTokens,
   replaceMacros
 } from '../lib/card-compiler.mjs'
-import { parseActorJson } from '../lib/actor-pool.mjs'
+import { parseActorJson, buildActorTurnPrompt } from '../lib/actor-pool.mjs'
 import { fitGameStateWithinBudget, MAX_GAME_DATA_BYTES } from '../lib/cast-store.mjs'
-import { buildDmPromptSection, buildDmTurnSection } from '../lib/dm-orchestrator.mjs'
+import {
+  buildDmPromptSection,
+  buildDmTurnSection,
+  deriveShortAliases,
+  buildGroupContextSnapshot
+} from '../lib/dm-orchestrator.mjs'
 import { sanitizeStoryTextForActor } from '../lib/timeline-sync.mjs'
 
 function createMockTavern({
@@ -938,5 +943,122 @@ test('Post-edit autoproof re-binding, state.turnReceipts self-heal, exact-turn r
   assert.equal(afterRollback.turnReceipts['2'], undefined)
 
   mock.disposeAll()
+})
+
+test('Concurrent onTurnSettled(v1) + immediate autoproof editTurn(v2) race, publishOutput group-context, live provider & zh-TW locale', async () => {
+  const publishedOutputs = []
+  let slowUpdateOnce = true
+  const mock = createMockTavern({
+    gameId: 'game-race',
+    cards: [{ id: 'cards/chui.png', name: '越南情事之阮氏垂', imageUrl: '/img/chui.png' }],
+    rawCards: { 'cards/chui.png': { data: { name: '越南情事之阮氏垂', description: '跑船的姑娘' } } },
+    onRunTask: async () => ({
+      text: JSON.stringify({
+        inner_thought: '先看他怎麼接招。',
+        emotion: '直率',
+        action_and_speech: '「嗨——找誰？」',
+        private_note_update: '初見面。',
+        wants_to_leave: false
+      })
+    })
+  })
+
+  mock.tavern.publishOutput = async function ({ gameId: gId, turn, name, value } = {}) {
+    publishedOutputs.push({ gameId: gId, turn, name, value: structuredClone(value) })
+    return { turn, textVersion: mock.turns.get(`${gId}:${turn}`)?.textVersion || '' }
+  }
+
+  const origReadGameData = mock.tavern.readGameData.bind(mock.tavern)
+  mock.tavern.readGameData = async function (args) {
+    if (slowUpdateOnce) {
+      slowUpdateOnce = false
+      await new Promise(r => setTimeout(r, 25))
+    }
+    return origReadGameData(args)
+  }
+
+  apply(mock.ctx, { autoInstallBlankStage: false })
+
+  const stateHandler = mock.handlers.get(`${pluginName}/state`)
+  const updateSettings = mock.handlers.get(`${pluginName}/update-settings`)
+  const addChar = mock.handlers.get(`${pluginName}/add-character`)
+  const turnReceiptsHandler = mock.handlers.get(`${pluginName}/turn-receipts`)
+  const tool = mock.registeredTools.get('consult_characters')
+
+  await updateSettings({ gameId: 'game-race', patch: { enabled: true, outputMode: 'bubbles', locale: 'zh-TW' } })
+  const { addedCharacter: chui } = await addChar({ gameId: 'game-race', cardId: 'cards/chui.png' })
+
+  // Verify live cross-plugin provider & deriveShortAliases
+  assert.deepEqual(deriveShortAliases('越南情事之阮氏垂'), ['阮氏垂', '垂'])
+  assert.deepEqual(deriveShortAliases('司波達也'), ['達也'])
+  const liveProvider = globalThis[Symbol.for('dsh-tavern-group-dm.contextProvider')]
+  assert.equal(typeof liveProvider, 'function')
+  const liveCtx = liveProvider('game-race')
+  assert.equal(liveCtx.enabled, true)
+  assert.equal(liveCtx.outputMode, 'bubbles')
+  assert.equal(liveCtx.locale, 'zh-TW')
+  assert.deepEqual(liveCtx.characters[0].aliases, ['阮氏垂', '垂'])
+
+  // Verify zh-TW locale alignment in DM turnSection and actor turn prompt
+  const curState = await stateHandler({ gameId: 'game-race' })
+  const dmTurnText = buildDmTurnSection(curState)
+  assert.ok(dmTurnText.includes('繁体中文') || dmTurnText.includes('正体中文'))
+  const actorPromptTw = buildActorTurnPrompt({
+    char: curState.characters[0],
+    sceneContext: '下雨的巷口。',
+    mode: 'bubbles',
+    locale: 'zh-TW'
+  })
+  assert.ok(actorPromptTw.includes('繁体中文') || actorPromptTw.includes('正体中文'))
+  const actorPromptCn = buildActorTurnPrompt({
+    char: curState.characters[0],
+    sceneContext: '下雨的巷口。',
+    mode: 'bubbles',
+    locale: 'zh-CN'
+  })
+  assert.equal(actorPromptCn.includes('繁体中文'), false)
+
+  // Simulate concurrent onTurnSettled(v1) racing with immediate Tier-1 editTurn(v2)
+  mock.setInFlight(true)
+  await tool.execute({ scene_context: '雨點敲著鐵皮棚檐。' }, { agent: { session: { id: 'game-race' } }, signal: new AbortController().signal })
+
+  // Fire initial settle(v1) WITHOUT awaiting yet, then immediately mutate turn to v2 and emit timeline edit + settle(v2)
+  const p1 = mock.settleTurn(2, '[[group_reply:' + chui.id + ']]「嗨——找谁？」[[/group_reply]]', 'k2-v1')
+  // Immediately overwrite turn 2 in mock host before p1 finishes saving turnData
+  mock.turns.set('game-race:2', {
+    turn: 2,
+    textVersion: 'k2-v2',
+    text: '[[group_reply:' + chui.id + ']]「嗨——找誰？」[[/group_reply]]'
+  })
+  const pEdit = mock.emitTimelineChanged({ kind: 'edit', turn: 2 })
+  const p2 = mock.settleTurn(2, '[[group_reply:' + chui.id + ']]「嗨——找誰？」[[/group_reply]]', 'k2-v2')
+
+  await Promise.all([p1, pEdit, p2])
+
+  const receiptRes = await turnReceiptsHandler({ gameId: 'game-race', turn: 2 })
+  assert.equal(receiptRes.textVersion, 'k2-v2')
+  assert.equal(receiptRes.stale, false)
+  assert.equal(receiptRes.receipt.actors[0].innerThought, '先看他怎麼接招。')
+
+  const afterState = await stateHandler({ gameId: 'game-race' })
+  assert.equal(afterState.characters[0].privateNotes.length, 1)
+  assert.equal(afterState.turnReceipts['2'].textVersion, 'k2-v2')
+
+  // Verify group-turn-saved never overwrote textVersion with ''
+  const savedEvents = mock.publishedStates.filter(e => e.name === 'group-turn-saved' && e.data?.turn === 2)
+  assert.ok(savedEvents.length >= 1)
+  assert.ok(savedEvents.every(e => e.data.textVersion === 'k2-v2' || e.data.textVersion === 'k2-v1'))
+
+  // Verify publishOutput('group-context') was emitted
+  const ctxOuts = publishedOutputs.filter(o => o.name === 'group-context' && o.turn === 2)
+  assert.ok(ctxOuts.length >= 1)
+  assert.equal(ctxOuts[ctxOuts.length - 1].value.outputMode, 'bubbles')
+  assert.equal(ctxOuts[ctxOuts.length - 1].value.characters[0].name, '越南情事之阮氏垂')
+
+  const snap = buildGroupContextSnapshot(afterState)
+  assert.equal(snap.characters[0].present, true)
+
+  mock.disposeAll()
+  assert.equal(globalThis[Symbol.for('dsh-tavern-group-dm.contextProvider')], undefined)
 })
 

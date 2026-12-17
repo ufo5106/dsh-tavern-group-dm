@@ -22,7 +22,7 @@
 <p>
   <img src="https://img.shields.io/badge/DSH%20Tavern-%3E%3D%203.6-8b5a2b?style=flat-square" alt="DSH Tavern v3.6+" />
   <img src="https://img.shields.io/badge/Dependencies-0-2e7d5b?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/Tests-22%20Passed-2e7d5b?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-23%20Passed-2e7d5b?style=flat-square" alt="Tests" />
   <img src="https://img.shields.io/badge/License-MIT-4f7ea8?style=flat-square" alt="MIT License" />
 </p>
 
