@@ -989,3 +989,135 @@ test('Composer action opens GroupDmPanel inside openOverlay modal', async () => 
   assert.equal(closed, true)
   overlayHarness.unmount()
 })
+
+test('GroupTurnView recovers bubble rendering from [[group_reply:...]] markers when old turn receipt is null after restart', async () => {
+  const { plugin, React, createHarness } = loadClientModule()
+  const mock = createMockUi({
+    initialState: {
+      version: 1,
+      enabled: true,
+      locale: 'zh-TW',
+      outputMode: 'bubbles',
+      antiSpoiler: false,
+      characters: [
+        { id: 'c1', name: '范氏玉', avatarUrl: '', present: true },
+        { id: 'c2', name: '阮氏垂', avatarUrl: '', present: true }
+      ]
+    },
+    receipts: {}
+  })
+
+  const reg = {}
+  plugin.apply({
+    tavernUi: {
+      ...mock.ui,
+      registerPanel: def => { reg.panel = def },
+      registerTurnView: def => { reg.turnView = def },
+      registerStatusSection: def => { reg.status = def }
+    }
+  })
+
+  const rawText = '巷口雨聲漸密。\n\n[[group_reply:c1]]\n范氏玉拉開門簾迎了出去。\n[[/group_reply]]\n[[group_reply:c2]]\n「雨停前記得算帳。」阮氏垂倚著門框笑道。\n[[/group_reply]]'
+  const fallbackChild = React.createElement('p', null, '不應直接裸露原始標記')
+
+  const hTurn = createHarness(reg.turnView.render({
+    gameId: 'g1',
+    turn: 2,
+    settled: true,
+    streaming: false,
+    greeting: false,
+    text: rawText,
+    lines: [],
+    children: fallbackChild
+  }))
+  await hTurn.flush()
+
+  const text = collectText(hTurn.tree)
+  assert.ok(text.includes('巷口雨聲漸密。'))
+  assert.ok(text.includes('范氏玉'))
+  assert.ok(text.includes('范氏玉拉開門簾迎了出去。'))
+  assert.ok(text.includes('阮氏垂'))
+  assert.ok(text.includes('「雨停前記得算帳。」阮氏垂倚著門框笑道。'))
+  assert.ok(!text.includes('[[group_reply:'), 'Must NOT leak raw marker tags')
+
+  const bubbles = findNodes(hTurn.tree, n => n.props?.className === 'gdm-bubble')
+  assert.equal(bubbles.length, 2)
+  hTurn.unmount()
+})
+
+test('Studio UI v2 design system: CSS guardrails, orbital SVG ornaments, gradient wash layers & ripple cleanup', async () => {
+  const { plugin, createHarness, headElements } = loadClientModule()
+  const mock = createMockUi({
+    initialState: {
+      version: 1,
+      enabled: true,
+      locale: 'zh-TW',
+      outputMode: 'fused',
+      antiSpoiler: false,
+      characters: [
+        { id: 'c1', name: '范氏玉', avatarUrl: '', present: true, brief: '按摩店主' }
+      ]
+    }
+  })
+
+  const reg = {}
+  const effectCleanups = []
+  plugin.apply({
+    tavernUi: {
+      ...mock.ui,
+      registerPanel: def => { reg.panel = def },
+      registerTurnView: def => { reg.turnView = def },
+      registerStatusSection: def => { reg.status = def }
+    },
+    effect(fn) {
+      const off = fn()
+      if (typeof off === 'function') effectCleanups.push(off)
+    }
+  })
+
+  assert.equal(headElements.length, 1)
+  const css = headElements[0].textContent
+  assert.ok(!/transition\s*:\s*all\b/i.test(css), 'CSS_TEXT must never use transition: all')
+  const kfBlocks = css.match(/@keyframes\s+[\w-]+\s*\{[\s\S]*?\}\s*\}/g) || []
+  for (const kf of kfBlocks) {
+    assert.ok(!/\b(width|height|top|left)\s*:/i.test(kf), `Keyframe must not animate layout property: ${kf.slice(0, 60)}`)
+  }
+  for (const token of [
+    '--gdm-ease-silk',
+    '@media (prefers-reduced-motion: reduce)',
+    ':focus-visible',
+    '.gdm-atmos-layer',
+    '.gdm-ornament-layer',
+    '.gdm-theme-wash',
+    '.gdm-ripple-stage',
+    'radial-gradient('
+  ]) {
+    assert.ok(css.includes(token), `Missing UI v2 token: ${token}`)
+  }
+
+  const hPanel = createHarness(reg.panel.render({ gameId: 'g1', visible: true }))
+  await hPanel.flush()
+
+  assert.ok(findNodes(hPanel.tree, n => n.props?.className === 'gdm-bg-stage').length === 1)
+  assert.ok(findNodes(hPanel.tree, n => String(n.props?.className || '').includes('gdm-atmos-layer')).length === 3)
+  assert.ok(findNodes(hPanel.tree, n => String(n.props?.className || '').includes('gdm-ornament-layer')).length === 3)
+  assert.ok(findNodes(hPanel.tree, n => String(n.props?.className || '').includes('gdm-theme-wash')).length === 1)
+  assert.ok(findNodes(hPanel.tree, n => n.props?.className === 'gdm-brand-seal').length === 1)
+  // Quick presence dock is now consistently shown across all styles
+  assert.ok(findNodes(hPanel.tree, n => n.props?.className === 'gdm-quick-strip').length === 1)
+
+  // Switch through all 3 styles without throwing
+  const settingsBtn = findNodes(hPanel.tree, n => n.type === 'button' && n.props?.role === 'tab' && collectText(n).includes('設定'))[0]
+  settingsBtn.props.onClick()
+  await hPanel.flush()
+  for (const label of ['夜幕手札', '場控監視器', '素紙劇本']) {
+    const opt = findNodes(hPanel.tree, n => n.type === 'button' && collectText(n).includes(label))[0]
+    assert.ok(opt, `Missing style option: ${label}`)
+    opt.props.onClick()
+    await hPanel.flush()
+  }
+
+  hPanel.unmount()
+  for (const off of effectCleanups) off()
+  assert.equal(headElements.length, 0)
+})

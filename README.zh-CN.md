@@ -22,7 +22,7 @@
 <p>
   <img src="https://img.shields.io/badge/DSH%20Tavern-%3E%3D%203.6-8b5a2b?style=flat-square" alt="DSH Tavern v3.6+" />
   <img src="https://img.shields.io/badge/Dependencies-0-2e7d5b?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/Tests-19%20Passed-2e7d5b?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-22%20Passed-2e7d5b?style=flat-square" alt="Tests" />
   <img src="https://img.shields.io/badge/License-MIT-4f7ea8?style=flat-square" alt="MIT License" />
 </p>
 
@@ -127,11 +127,12 @@ https://github.com/ufo5106/dsh-tavern-group-dm
 ### 5. 25k 软上限自动压缩与无感轮转
 - 当单一角色子代理累积上下文估算达到 `25,000` tokens 时，系统会在下一次唤醒前自动使用轻量模型将其亲历关系、承诺、秘密与待办浓缩为 `<= 1,200` tokens 的精华记忆摘要（`memorySummary`），自动递增 `memberGen`、轮转 `memberKey` 并释放旧会话。
 
-### 6. 3 套界面风格 & 繁／简实时切换
-- **温润纸卷（剧场手札）**：米白与暖炭黑阅读质感、细衬线标题与侧边角色识别色条。
-- **极简雾面（现代剧院）**：通透留白搭配顶部「快速点名在场」头像列，一键切换在场／离场。
-- **导演指挥台（微光星盘）**：在场／离场清晰分区、可视化进度方块与高效场控徽章。
-- 面板顶部提供 **「繁體 / 简体」** 实时切换开关（偏好同步持久化于本地与对局存档）。
+### 6. 3 套 Studio UI/UX v2 视觉风格、渐变动态 & 繁／简实时切换
+- **素纸剧本 · 温润纸卷**：象牙纸纹、内凹阴影质感、细衬线正文与左拱廊几何轨迹线条背景。
+- **夜幕手札 · 极简雾面**：半透明磨砂玻璃层、高光描边、双色大气光晕与对角聚光轨道线条。
+- **场控监视器 · 导演指挥台**：精准 1.5px 建筑感边框、硬偏移阴影、星盘刻线背景与在场／离场分区进度方块。
+- **丝滑流光与细节反馈**：跨风格 720ms 大气渐变融合、斜向主题切换扫光、全层圆角水波纹点击反馈，并完整支持 `prefers-reduced-motion` 无障碍减动与键盘 `:focus-visible`。
+- 全风格顶部均提供「快速点名在场」横向滑动胶囊与 **「繁體 / 简体」** 实时切换开关。
 
 ---
 

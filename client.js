@@ -15,6 +15,7 @@ window.__ModuleLoader__.load({
 
     const PLUGIN_ID = 'dsh-tavern-group-dm'
     const STYLE_ID = 'dsh-group-dm-style'
+    const RIPPLE_STAGE_ID = 'dsh-group-dm-ripple-stage'
     const TOKEN_LIMIT = 25000
     const PREF_LOCALE_KEY = 'dsh-group-dm:locale'
     const PREF_STYLE_KEY = 'dsh-group-dm:ui-style'
@@ -179,12 +180,12 @@ window.__ModuleLoader__.load({
         offscreenPhase2Missing: '幕後推演功能未啟用或宿主未載入',
         clearHooksPhase2Missing: '清空線索介面未啟用或宿主未載入',
         uiStyleTitle: '介面視覺風格',
-        styleWarmName: '溫潤紙卷（劇場手札）',
-        styleWarmDesc: '米白／暖炭黑閱讀質感、細襯線標題與側邊角色色條',
-        styleGlassName: '極簡霧面（現代劇院）',
-        styleGlassDesc: '通透留白、頂部一鍵點名在場頭像列與極低干擾排版',
-        styleDirectorName: '導演指揮台（微光星盤）',
-        styleDirectorDesc: '在場／離場清晰分區、視覺化進度方塊與場控徽章',
+        styleWarmName: '素紙劇本 · 溫潤紙卷',
+        styleWarmDesc: '象牙紙紋與內凹陰影質感、細襯線標題與側邊角色識別色條',
+        styleGlassName: '夜幕手札 · 極簡霧面',
+        styleGlassDesc: '半透明磨砂玻璃層、高光描邊與柔和雙色大氣光暈',
+        styleDirectorName: '場控監視器 · 導演指揮台',
+        styleDirectorDesc: '幾何硬朗邊框、在場／離場清晰分區與視覺化進度方塊',
         globalThrottleTitle: '並發調度與全域設定',
         defaultActorModel: '預設角色子代理模型',
         followTavernBg: m => m ? `跟隨酒館後台模型 (${m})` : '跟隨酒館後台模型',
@@ -215,7 +216,8 @@ window.__ModuleLoader__.load({
         blankStageInstalledToast: '空白 DM 舞台卡已安裝至人物卡庫',
         blankStageRestoredToast: '空白 DM 舞台卡已還原／更新',
         blankStageAlreadyToast: '空白 DM 舞台卡已存在於人物卡庫',
-        blankStageFallbackNotice: '無法自動寫入卡庫，請點擊「下載標準 V2 JSON」後拖進酒館匯入'
+        blankStageFallbackNotice: '無法自動寫入卡庫，請點擊「下載標準 V2 JSON」後拖進酒館匯入',
+        turnViewMismatchHint: '正文樣式未選「群聊劇場」，請於上方切換以顯示氣泡'
       },
       'zh-CN': {
         panelTitle: '群聊剧场',
@@ -314,12 +316,12 @@ window.__ModuleLoader__.load({
         offscreenPhase2Missing: '幕后推演功能未启用或宿主未加载',
         clearHooksPhase2Missing: '清空线索接口未启用或宿主未加载',
         uiStyleTitle: '界面视觉风格',
-        styleWarmName: '温润纸卷（剧场手札）',
-        styleWarmDesc: '米白／暖炭黑阅读质感、细衬线标题与侧边角色色条',
-        styleGlassName: '极简雾面（现代剧院）',
-        styleGlassDesc: '通透留白、顶部一键点名在场头像列与极低干扰排版',
-        styleDirectorName: '导演指挥台（微光星盘）',
-        styleDirectorDesc: '在场／离场清晰分区、可视化进度方块与场控徽章',
+        styleWarmName: '素纸剧本 · 温润纸卷',
+        styleWarmDesc: '象牙纸纹与内凹阴影质感、细衬线标题与侧边角色识别色条',
+        styleGlassName: '夜幕手札 · 极简雾面',
+        styleGlassDesc: '半透明磨砂玻璃层、高光描边与柔和双色大气光晕',
+        styleDirectorName: '场控监视器 · 导演指挥台',
+        styleDirectorDesc: '几何硬朗边框、在场／离场清晰分区与可视化进度方块',
         globalThrottleTitle: '并发调度与全局设置',
         defaultActorModel: '默认角色子代理模型',
         followTavernBg: m => m ? `跟随酒馆后台模型 (${m})` : '跟随酒馆后台模型',
@@ -350,27 +352,34 @@ window.__ModuleLoader__.load({
         blankStageInstalledToast: '空白 DM 舞台卡已安装至人物卡库',
         blankStageRestoredToast: '空白 DM 舞台卡已还原／更新',
         blankStageAlreadyToast: '空白 DM 舞台卡已存在于人物卡库',
-        blankStageFallbackNotice: '无法自动写入卡库，请点击「下载标准 V2 JSON」后拖进酒馆导入'
+        blankStageFallbackNotice: '无法自动写入卡库，请点击「下载标准 V2 JSON」后拖进酒馆导入',
+        turnViewMismatchHint: '正文样式未选「群聊剧场」，请在上方切换以显示气泡'
       }
     }
 
     const CSS_TEXT = `
-      .gdm-root, .gdm-turn, .gdm-status, .gdm-overlay-dialog {
-        --gdm-accent: var(--dsh-tavern-accent, #8b5a2b);
-        --gdm-accent-ink: #ffffff;
-        --gdm-surface: var(--dsh-tavern-accent-surface, var(--dsw-specific-input-major, #fcfaf5));
-        --gdm-card: var(--dsh-tavern-accent-cream, #f3ede2);
-        --gdm-soft: var(--dsh-tavern-accent-soft, rgba(139, 90, 43, 0.12));
-        --gdm-ink: var(--dsh-tavern-accent-ink, var(--dsw-alias-label-primary, #2c261f));
-        --gdm-muted: var(--dsh-tavern-accent-muted, var(--dsw-alias-label-secondary, #766a5b));
-        --gdm-border: var(--dsh-tavern-accent-hairline, rgba(118, 106, 91, 0.22));
-        --gdm-border-strong: var(--dsh-tavern-accent-border, rgba(139, 90, 43, 0.42));
+      .gdm-root, .gdm-turn, .gdm-status, .gdm-overlay-dialog, .gdm-ripple-stage {
+        --gdm-accent: var(--dsh-tavern-accent, #9a5620);
+        --gdm-accent-ink: #fffaf2;
+        --gdm-signal: #387259;
+        --gdm-surface: var(--dsh-tavern-accent-surface, var(--dsw-specific-input-major, #f5efe4));
+        --gdm-card: var(--dsh-tavern-accent-cream, #ece4d4);
+        --gdm-soft: var(--dsh-tavern-accent-soft, rgba(154, 86, 32, 0.11));
+        --gdm-ink: var(--dsh-tavern-accent-ink, var(--dsw-alias-label-primary, #2a2219));
+        --gdm-muted: var(--dsh-tavern-accent-muted, var(--dsw-alias-label-secondary, #665a4c));
+        --gdm-border: var(--dsh-tavern-accent-hairline, rgba(42, 34, 25, 0.13));
+        --gdm-border-strong: var(--dsh-tavern-accent-border, rgba(154, 86, 32, 0.45));
         --gdm-error: var(--dsh-tavern-accent-error, #c54f4f);
         --gdm-ok: #2e7d5b;
         --gdm-warn: #b46924;
-        --gdm-bubble-bg: var(--gdm-card);
-        --gdm-radius: 11px;
-        --gdm-shadow: 0 12px 32px rgba(40, 30, 18, 0.07);
+        --gdm-bubble-bg: #faf6ee;
+        --gdm-radius: 14px;
+        --gdm-shadow: 6px 10px 22px rgba(128, 114, 93, 0.18), -4px -4px 12px rgba(255, 253, 248, 0.85);
+        --gdm-shadow-recess: inset 2px 2px 5px rgba(128, 114, 93, 0.18), inset -2px -2px 5px rgba(255, 252, 247, 0.78);
+        --gdm-ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+        --gdm-ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+        --gdm-ease-silk: cubic-bezier(0.19, 1, 0.22, 1);
+        --gdm-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
         color: var(--gdm-ink);
         font-size: 13px;
         line-height: 1.55;
@@ -378,87 +387,116 @@ window.__ModuleLoader__.load({
       body[data-ds-dark-theme] .gdm-root,
       body[data-ds-dark-theme] .gdm-turn,
       body[data-ds-dark-theme] .gdm-status,
-      body[data-ds-dark-theme] .gdm-overlay-dialog {
-        --gdm-surface: var(--dsh-tavern-accent-surface, var(--dsw-specific-input-major, #23201c));
-        --gdm-card: #2c2722;
-        --gdm-soft: var(--dsh-tavern-accent-soft, rgba(212, 155, 99, 0.14));
-        --gdm-ink: var(--dsh-tavern-accent-ink, var(--dsw-alias-label-primary, #ebe4d8));
-        --gdm-muted: var(--dsh-tavern-accent-muted, var(--dsw-alias-label-secondary, #a69986));
-        --gdm-border: var(--dsh-tavern-accent-hairline, rgba(235, 228, 216, 0.13));
-        --gdm-border-strong: var(--dsh-tavern-accent-border, rgba(212, 155, 99, 0.44));
-        --gdm-accent: #d49b63;
-        --gdm-accent-ink: #1e1b18;
+      body[data-ds-dark-theme] .gdm-overlay-dialog,
+      body[data-ds-dark-theme] .gdm-ripple-stage {
+        --gdm-surface: var(--dsh-tavern-accent-surface, var(--dsw-specific-input-major, #211c18));
+        --gdm-card: #191512;
+        --gdm-soft: var(--dsh-tavern-accent-soft, rgba(214, 146, 86, 0.14));
+        --gdm-ink: var(--dsh-tavern-accent-ink, var(--dsw-alias-label-primary, #f2ebe0));
+        --gdm-muted: var(--dsh-tavern-accent-muted, var(--dsw-alias-label-secondary, #b0a392));
+        --gdm-border: var(--dsh-tavern-accent-hairline, rgba(242, 235, 224, 0.11));
+        --gdm-border-strong: var(--dsh-tavern-accent-border, rgba(214, 146, 86, 0.52));
+        --gdm-accent: #d69256;
+        --gdm-accent-ink: #1a130c;
+        --gdm-signal: #74a48b;
         --gdm-ok: #5bbd92;
         --gdm-warn: #e09a4b;
-        --gdm-bubble-bg: #29241f;
-        --gdm-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+        --gdm-bubble-bg: #1f1a16;
+        --gdm-shadow: 8px 12px 24px rgba(6, 5, 4, 0.5), -3px -3px 10px rgba(64, 54, 45, 0.16);
+        --gdm-shadow-recess: inset 2px 3px 6px rgba(6, 5, 4, 0.58), inset -2px -2px 5px rgba(58, 49, 41, 0.14);
       }
 
-      /* Style 1: Warm Paper (劇場手札) */
+      /* Style 1: 素紙劇本 · 溫潤紙卷 (Tactile Manuscript) */
       [data-gdm-style="warm"] {
-        --gdm-radius: 10px;
+        --gdm-radius: 14px;
       }
       [data-gdm-style="warm"] .gdm-title,
-      [data-gdm-style="warm"] .gdm-serif {
+      [data-gdm-style="warm"] .gdm-serif,
+      [data-gdm-style="warm"] .gdm-bubble-text,
+      [data-gdm-style="warm"] .gdm-narration {
         font-family: "Noto Serif TC", "Noto Serif SC", "Songti TC", Georgia, serif;
-        letter-spacing: 0.02em;
+        letter-spacing: 0.015em;
       }
 
-      /* Style 2: Minimalist Frosted Glass (現代劇院) */
+      /* Style 2: 夜幕手札 · 極簡霧面 (Liquid Glass Nocturne) */
       [data-gdm-style="glass"] {
-        --gdm-accent: var(--dsh-tavern-accent, #4b5563);
-        --gdm-surface: var(--dsh-tavern-accent-surface, rgba(255, 255, 255, 0.86));
-        --gdm-card: rgba(241, 243, 247, 0.78);
-        --gdm-soft: rgba(75, 85, 99, 0.09);
-        --gdm-ink: var(--dsh-tavern-accent-ink, #181a1f);
-        --gdm-muted: #6c7280;
-        --gdm-border: rgba(24, 26, 31, 0.1);
-        --gdm-border-strong: rgba(75, 85, 99, 0.36);
-        --gdm-bubble-bg: rgba(247, 248, 251, 0.92);
-        --gdm-radius: 15px;
+        --gdm-accent: #ae6024;
+        --gdm-accent-ink: #ffffff;
+        --gdm-signal: #23748c;
+        --gdm-surface: rgba(255, 255, 255, 0.82);
+        --gdm-card: rgba(226, 232, 240, 0.55);
+        --gdm-soft: rgba(174, 96, 36, 0.11);
+        --gdm-ink: #181e29;
+        --gdm-muted: #525d70;
+        --gdm-border: rgba(15, 23, 42, 0.10);
+        --gdm-border-strong: rgba(174, 96, 36, 0.48);
+        --gdm-bubble-bg: rgba(255, 255, 255, 0.90);
+        --gdm-radius: 14px;
+        --gdm-shadow: 0 18px 36px -22px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        --gdm-shadow-recess: inset 0 1px 3px rgba(15, 23, 42, 0.12);
       }
       body[data-ds-dark-theme] [data-gdm-style="glass"] {
-        --gdm-accent: #a5b4fc;
-        --gdm-accent-ink: #141519;
-        --gdm-surface: var(--dsh-tavern-accent-surface, rgba(24, 26, 33, 0.86));
-        --gdm-card: rgba(35, 38, 48, 0.82);
-        --gdm-soft: rgba(165, 180, 252, 0.14);
-        --gdm-ink: #eceef2;
-        --gdm-muted: #9399a8;
-        --gdm-border: rgba(255, 255, 255, 0.09);
-        --gdm-border-strong: rgba(165, 180, 252, 0.42);
-        --gdm-bubble-bg: rgba(31, 34, 43, 0.9);
+        --gdm-accent: #dea062;
+        --gdm-accent-ink: #17120c;
+        --gdm-signal: #65b8cc;
+        --gdm-surface: rgba(21, 24, 32, 0.78);
+        --gdm-card: rgba(9, 11, 15, 0.56);
+        --gdm-soft: rgba(222, 160, 98, 0.14);
+        --gdm-ink: #f1ede4;
+        --gdm-muted: #a4acb9;
+        --gdm-border: rgba(255, 255, 255, 0.10);
+        --gdm-border-strong: rgba(222, 160, 98, 0.54);
+        --gdm-bubble-bg: rgba(18, 21, 28, 0.78);
+        --gdm-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --gdm-shadow-recess: inset 0 1px 3px rgba(0, 0, 0, 0.42);
+      }
+      [data-gdm-style="glass"] .gdm-card,
+      [data-gdm-style="glass"] .gdm-bubble,
+      .gdm-overlay-dialog[data-gdm-style="glass"] {
+        backdrop-filter: blur(16px) saturate(145%);
+        -webkit-backdrop-filter: blur(16px) saturate(145%);
       }
 
-      /* Style 3: Director Console (微光星盤) */
+      /* Style 3: 場控監視器 · 導演指揮台 (Studio Monitor) */
       [data-gdm-style="director"] {
-        --gdm-accent: #525ca8;
+        --gdm-accent: #d06024;
         --gdm-accent-ink: #ffffff;
-        --gdm-surface: var(--dsh-tavern-accent-surface, #fafbff);
-        --gdm-card: #eceff8;
-        --gdm-soft: rgba(82, 92, 168, 0.12);
-        --gdm-ink: #1c1f2e;
-        --gdm-muted: #646b85;
-        --gdm-border: rgba(82, 92, 168, 0.18);
-        --gdm-border-strong: rgba(82, 92, 168, 0.46);
-        --gdm-bubble-bg: #f1f3fb;
-        --gdm-radius: 13px;
+        --gdm-signal: #1f7f67;
+        --gdm-surface: #fffdf7;
+        --gdm-card: #ece7da;
+        --gdm-soft: rgba(208, 96, 36, 0.11);
+        --gdm-ink: #16181d;
+        --gdm-muted: #525966;
+        --gdm-border: #1c1f26;
+        --gdm-border-strong: #d06024;
+        --gdm-bubble-bg: #ffffff;
+        --gdm-radius: 8px;
+        --gdm-shadow: 3px 3px 0 #1c1f26;
+        --gdm-shadow-recess: inset 0 0 0 1px rgba(28, 31, 38, 0.22);
       }
       body[data-ds-dark-theme] [data-gdm-style="director"] {
-        --gdm-accent: #8e98ff;
-        --gdm-accent-ink: #121420;
-        --gdm-surface: var(--dsh-tavern-accent-surface, #171a29);
-        --gdm-card: #202437;
-        --gdm-soft: rgba(142, 152, 255, 0.16);
-        --gdm-ink: #eaecfa;
-        --gdm-muted: #959cc0;
-        --gdm-border: rgba(164, 173, 255, 0.16);
-        --gdm-border-strong: rgba(142, 152, 255, 0.48);
-        --gdm-bubble-bg: #1c2032;
+        --gdm-accent: #ebb244;
+        --gdm-accent-ink: #121316;
+        --gdm-signal: #4cc2a1;
+        --gdm-surface: #16191f;
+        --gdm-card: #0b0d10;
+        --gdm-soft: rgba(235, 178, 68, 0.14);
+        --gdm-ink: #f5f6f8;
+        --gdm-muted: #9fa8b7;
+        --gdm-border: #2d333f;
+        --gdm-border-strong: #ebb244;
+        --gdm-bubble-bg: #14171c;
+        --gdm-shadow: 3px 3px 0 #07080a;
+        --gdm-shadow-recess: inset 0 0 0 1px #272c36;
+      }
+      [data-gdm-style="director"] .gdm-card,
+      [data-gdm-style="director"] .gdm-bubble {
+        border-width: 1.5px;
       }
 
       .gdm-root *, .gdm-turn *, .gdm-status *, .gdm-overlay-dialog * { box-sizing: border-box; }
       .gdm-root {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -466,7 +504,131 @@ window.__ModuleLoader__.load({
         height: 100%;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
+        transition: color 440ms var(--gdm-ease-silk);
       }
+      .gdm-root > :not(.gdm-bg-stage):not(.gdm-theme-wash) {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Multi-layer Atmospheric Gradient Crossfade & Living SVG Orbital Linework */
+      .gdm-bg-stage {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+      .gdm-atmos {
+        position: absolute;
+        inset: -8%;
+        pointer-events: none;
+        will-change: transform;
+        animation: gdmAtmosDrift 16s ease-in-out infinite alternate;
+      }
+      @keyframes gdmAtmosDrift {
+        0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+        100% { transform: translate3d(1.5%, 1.5%, 0) scale(1.04); }
+      }
+      .gdm-atmos-layer {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 720ms var(--gdm-ease-silk);
+      }
+      .gdm-atmos-warm {
+        background:
+          radial-gradient(52% 42% at 12% 20%, rgba(214, 146, 86, 0.14), transparent 72%),
+          radial-gradient(48% 44% at 88% 82%, rgba(116, 164, 139, 0.11), transparent 72%);
+      }
+      .gdm-atmos-glass {
+        background:
+          radial-gradient(54% 46% at 14% 16%, rgba(222, 160, 98, 0.18), transparent 72%),
+          radial-gradient(48% 48% at 86% 24%, rgba(101, 184, 204, 0.15), transparent 72%);
+      }
+      .gdm-atmos-director {
+        background:
+          radial-gradient(50% 42% at 16% 18%, rgba(235, 178, 68, 0.13), transparent 72%),
+          radial-gradient(46% 44% at 88% 72%, rgba(76, 194, 161, 0.11), transparent 72%);
+      }
+      [data-gdm-style="warm"] .gdm-atmos-warm,
+      [data-gdm-style="glass"] .gdm-atmos-glass,
+      [data-gdm-style="director"] .gdm-atmos-director {
+        opacity: 1;
+      }
+
+      .gdm-ornament-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 560ms var(--gdm-ease-silk);
+      }
+      [data-gdm-style="warm"] .gdm-ornament-warm { opacity: 0.24; }
+      [data-gdm-style="glass"] .gdm-ornament-glass { opacity: 0.28; }
+      [data-gdm-style="director"] .gdm-ornament-director { opacity: 0.25; }
+
+      @keyframes gdmOrbitSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes gdmOrbitSpinRev {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+      @keyframes gdmSilkFlow {
+        from { stroke-dashoffset: 0; }
+        to { stroke-dashoffset: -120; }
+      }
+      @keyframes gdmNodePulse {
+        0%, 100% { transform: scale(1); opacity: 0.42; }
+        50% { transform: scale(1.28); opacity: 0.85; }
+      }
+      .gdm-orbit-spin {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: gdmOrbitSpin 62s linear infinite;
+      }
+      .gdm-orbit-spin-rev {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: gdmOrbitSpinRev 78s linear infinite;
+      }
+      .gdm-silk-flow {
+        stroke-dasharray: 10 8;
+        animation: gdmSilkFlow 7s linear infinite;
+      }
+      .gdm-node-halo {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: gdmNodePulse 4.2s ease-in-out infinite;
+      }
+
+      .gdm-theme-wash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 25;
+        opacity: 0;
+        background: linear-gradient(
+          115deg,
+          transparent 10%,
+          color-mix(in srgb, var(--gdm-accent) 18%, transparent) 42%,
+          color-mix(in srgb, var(--gdm-signal) 16%, transparent) 62%,
+          transparent 90%
+        );
+      }
+      @keyframes gdmThemeSweep {
+        0% { opacity: 0; transform: translate3d(-35%, 0, 0); }
+        35% { opacity: 0.85; }
+        100% { opacity: 0; transform: translate3d(35%, 0, 0); }
+      }
+      .gdm-theme-wash.is-sweeping {
+        animation: gdmThemeSweep 760ms var(--gdm-ease-silk) forwards;
+      }
+
       .gdm-card {
         display: flex;
         flex-direction: column;
@@ -476,7 +638,32 @@ window.__ModuleLoader__.load({
         border-radius: var(--gdm-radius);
         background: var(--gdm-surface);
         box-shadow: var(--gdm-shadow);
+        transition: background-color 560ms var(--gdm-ease-silk), border-color 480ms var(--gdm-ease-silk), box-shadow 560ms var(--gdm-ease-silk);
       }
+      .gdm-spotlight-band {
+        --gdm-lx: 50%;
+        --gdm-ly: 50%;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+      }
+      .gdm-spotlight-band::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          260px circle at var(--gdm-lx) var(--gdm-ly),
+          color-mix(in srgb, var(--gdm-accent) 17%, transparent),
+          color-mix(in srgb, var(--gdm-signal) 9%, transparent) 46%,
+          transparent 74%
+        );
+        transition: opacity 380ms var(--gdm-ease-silk);
+      }
+      .gdm-spotlight-band:hover::before { opacity: 1; }
+
       .gdm-subcard {
         display: flex;
         flex-direction: column;
@@ -485,6 +672,8 @@ window.__ModuleLoader__.load({
         border: 1px solid var(--gdm-border);
         border-radius: calc(var(--gdm-radius) - 2px);
         background: var(--gdm-card);
+        box-shadow: var(--gdm-shadow-recess);
+        transition: background-color 480ms var(--gdm-ease-silk), border-color 420ms var(--gdm-ease-silk);
       }
       .gdm-row {
         display: flex;
@@ -506,6 +695,16 @@ window.__ModuleLoader__.load({
         font-weight: 700;
         color: var(--gdm-ink);
       }
+      .gdm-brand-seal {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, var(--gdm-accent), color-mix(in srgb, var(--gdm-accent) 72%, var(--gdm-signal)));
+        color: var(--gdm-accent-ink);
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+      }
       .gdm-section-title {
         margin: 0;
         font-size: 12.5px;
@@ -524,6 +723,7 @@ window.__ModuleLoader__.load({
         border-radius: 10px;
         border: 1px solid var(--gdm-border);
         background: var(--gdm-card);
+        box-shadow: var(--gdm-shadow-recess);
       }
       .gdm-tabs {
         display: grid;
@@ -533,6 +733,7 @@ window.__ModuleLoader__.load({
         border-radius: var(--gdm-radius);
         border: 1px solid var(--gdm-border);
         background: var(--gdm-card);
+        box-shadow: var(--gdm-shadow-recess);
       }
       .gdm-seg-btn, .gdm-tab-btn {
         border: 1px solid transparent;
@@ -543,13 +744,22 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition: background-color 360ms var(--gdm-ease-silk), color 320ms var(--gdm-ease-silk), border-color 320ms var(--gdm-ease-silk), transform 300ms var(--gdm-ease-spring);
+      }
+      .gdm-seg-btn:active:not(:disabled), .gdm-tab-btn:active:not(:disabled) {
+        transform: scale(0.96);
+      }
+      @keyframes gdmSegPop {
+        0% { transform: scale(0.92); background-position: 100% 50%; }
+        100% { transform: scale(1); background-position: 0% 50%; }
       }
       .gdm-seg-btn.is-active, .gdm-tab-btn.is-active {
-        background: var(--gdm-surface);
-        border-color: var(--gdm-border-strong);
-        color: var(--gdm-accent);
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        background: linear-gradient(125deg, var(--gdm-accent), color-mix(in srgb, var(--gdm-accent) 76%, var(--gdm-signal)));
+        background-size: 180% 100%;
+        border-color: transparent;
+        color: var(--gdm-accent-ink);
+        box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.35);
+        animation: gdmSegPop 380ms var(--gdm-ease-spring);
       }
       .gdm-switch {
         position: relative;
@@ -561,7 +771,7 @@ window.__ModuleLoader__.load({
         cursor: pointer;
         padding: 0;
         flex: none;
-        transition: all 0.16s ease;
+        transition: background-color 320ms var(--gdm-ease-silk), border-color 320ms var(--gdm-ease-silk);
       }
       .gdm-switch::after {
         content: "";
@@ -572,22 +782,58 @@ window.__ModuleLoader__.load({
         height: 16px;
         border-radius: 50%;
         background: var(--gdm-muted);
-        transition: transform 0.16s ease, background 0.16s ease;
+        transition: transform 320ms var(--gdm-ease-spring), background-color 280ms var(--gdm-ease-silk);
       }
       .gdm-switch.is-on {
-        background: var(--gdm-soft);
+        background: linear-gradient(90deg, var(--gdm-soft), color-mix(in srgb, var(--gdm-signal) 22%, transparent));
         border-color: var(--gdm-border-strong);
       }
       .gdm-switch.is-on::after {
         transform: translateX(18px);
         background: var(--gdm-accent);
       }
+
+      /* Fixed Overlay Gradient Click Ripple */
+      .gdm-ripple-stage {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 9999;
+        overflow: hidden;
+      }
+      .gdm-ripple-clip {
+        position: fixed;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .gdm-ripple-dot {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          color-mix(in srgb, var(--gdm-accent) 52%, currentColor) 0%,
+          color-mix(in srgb, var(--gdm-signal) 32%, currentColor) 46%,
+          transparent 72%
+        );
+        transform: scale(0);
+        pointer-events: none;
+        animation: gdmRippleExpand 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes gdmRippleExpand {
+        0% { transform: scale(0); opacity: 0.44; }
+        45% { opacity: 0.26; }
+        100% { transform: scale(4.4); opacity: 0; }
+      }
+
       .gdm-btn {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 4px;
-        padding: 5px 10px;
+        padding: 5px 11px;
         border-radius: 8px;
         border: 1px solid var(--gdm-border);
         background: var(--gdm-card);
@@ -595,20 +841,59 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: transform 340ms var(--gdm-ease-spring), border-color 280ms var(--gdm-ease-fluid), background-color 360ms var(--gdm-ease-silk), background-position 560ms var(--gdm-ease-silk), color 320ms var(--gdm-ease-silk), box-shadow 360ms var(--gdm-ease-fluid);
+      }
+      .gdm-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(125deg, color-mix(in srgb, var(--gdm-accent) 16%, transparent), color-mix(in srgb, var(--gdm-signal) 13%, transparent));
+        transition: opacity 380ms var(--gdm-ease-silk);
       }
       .gdm-btn:hover:not(:disabled) {
         border-color: var(--gdm-border-strong);
-        background: var(--gdm-soft);
+        transform: translateY(-1.5px);
+      }
+      .gdm-btn:hover:not(:disabled)::before,
+      .gdm-btn:active:not(:disabled)::before {
+        opacity: 1;
+      }
+      .gdm-btn:active:not(:disabled) {
+        transform: translateY(1px) scale(0.96);
       }
       .gdm-btn:disabled {
         opacity: 0.48;
         cursor: not-allowed;
       }
       .gdm-btn.is-primary {
-        background: var(--gdm-accent);
-        border-color: var(--gdm-accent);
+        background-color: var(--gdm-accent);
+        background-image: linear-gradient(120deg, var(--gdm-accent) 0%, color-mix(in srgb, var(--gdm-accent) 72%, var(--gdm-signal)) 50%, var(--gdm-accent) 100%);
+        background-size: 220% 100%;
+        background-position: 0% 50%;
+        border-color: transparent;
         color: var(--gdm-accent-ink);
+      }
+      .gdm-btn.is-primary::before {
+        display: none;
+      }
+      .gdm-btn.is-primary::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.30) 50%, transparent 78%);
+        transform: translateX(-135%);
+        transition: transform 680ms var(--gdm-ease-silk);
+      }
+      .gdm-btn.is-primary:hover:not(:disabled) {
+        background-position: 100% 50%;
+      }
+      .gdm-btn.is-primary:hover:not(:disabled)::after {
+        transform: translateX(135%);
       }
       .gdm-btn.is-danger {
         color: var(--gdm-error);
@@ -652,7 +937,7 @@ window.__ModuleLoader__.load({
         padding: 8px 10px;
         border-radius: calc(var(--gdm-radius) - 2px);
         border: 1px solid var(--gdm-border-strong);
-        background: var(--gdm-soft);
+        background: linear-gradient(90deg, var(--gdm-soft), color-mix(in srgb, var(--gdm-signal) 10%, transparent));
         color: var(--gdm-accent);
         font-size: 12px;
         font-weight: 600;
@@ -674,29 +959,64 @@ window.__ModuleLoader__.load({
         padding: 9px 10px;
         border-radius: var(--gdm-radius);
         border: 1px solid var(--gdm-border);
-        background: var(--gdm-card);
+        background: var(--gdm-surface);
+        box-shadow: var(--gdm-shadow);
+        transition: background-color 520ms var(--gdm-ease-silk), border-color 480ms var(--gdm-ease-silk);
       }
       .gdm-strip-chips {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        padding-bottom: 2px;
         gap: 6px;
       }
       .gdm-strip-chip {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        flex: 0 0 auto;
+        scroll-snap-align: start;
         display: inline-flex;
         align-items: center;
         gap: 6px;
         padding: 3px 9px 3px 4px;
         border-radius: 999px;
         border: 1px solid var(--gdm-border);
-        background: var(--gdm-surface);
+        background: var(--gdm-card);
         color: var(--gdm-ink);
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: opacity 320ms var(--gdm-ease-silk), border-color 280ms var(--gdm-ease-fluid), background-color 420ms var(--gdm-ease-silk), transform 340ms var(--gdm-ease-spring);
+      }
+      .gdm-strip-chip::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(125deg, color-mix(in srgb, var(--gdm-accent) 16%, transparent), color-mix(in srgb, var(--gdm-signal) 13%, transparent));
+        transition: opacity 380ms var(--gdm-ease-silk);
+      }
+      .gdm-strip-chip:hover:not(:disabled) {
+        border-color: var(--gdm-border-strong);
+        transform: translateY(-1.5px);
+      }
+      .gdm-strip-chip:hover:not(:disabled)::before,
+      .gdm-strip-chip:active:not(:disabled)::before {
+        opacity: 1;
+      }
+      .gdm-strip-chip:active:not(:disabled) {
+        transform: translateY(1px) scale(0.96);
       }
       .gdm-strip-chip.is-off {
-        opacity: 0.52;
+        opacity: 0.54;
+        border-style: dashed;
       }
       .gdm-strip-dot {
         width: 7px;
@@ -712,6 +1032,7 @@ window.__ModuleLoader__.load({
         color: var(--gdm-ink);
         font-size: 12px;
         font-family: inherit;
+        transition: border-color 280ms var(--gdm-ease-fluid), background-color 360ms var(--gdm-ease-silk);
       }
       .gdm-textarea {
         min-height: 60px;
@@ -731,6 +1052,10 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         border: 1px solid var(--gdm-border);
         overflow: hidden;
+        transition: transform 280ms var(--gdm-ease-spring);
+      }
+      .gdm-char-item:hover .gdm-avatar {
+        transform: scale(1.06);
       }
       .gdm-avatar.is-sm {
         width: 22px;
@@ -743,6 +1068,8 @@ window.__ModuleLoader__.load({
         font-size: 13.5px;
       }
       .gdm-live-banner {
+        position: relative;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -750,6 +1077,24 @@ window.__ModuleLoader__.load({
         border-radius: var(--gdm-radius);
         border: 1px solid var(--gdm-border-strong);
         background: var(--gdm-soft);
+      }
+      .gdm-live-banner.is-running::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          color-mix(in srgb, var(--gdm-accent) 16%, transparent),
+          color-mix(in srgb, var(--gdm-signal) 14%, transparent),
+          transparent
+        );
+        animation: gdmStripSweep 2.2s var(--gdm-ease-fluid) infinite;
+      }
+      @keyframes gdmStripSweep {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(100%); }
       }
       .gdm-live-chips {
         display: flex;
@@ -764,8 +1109,20 @@ window.__ModuleLoader__.load({
         border-radius: 8px;
         border: 1px solid var(--gdm-border);
         background: var(--gdm-surface);
+        animation: gdmRevealIn 380ms var(--gdm-ease-silk) var(--gdm-delay, 0ms) both;
+      }
+      @keyframes gdmRevealIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes gdmProseResolve {
+        from { opacity: 0; filter: blur(4px); transform: translateY(10px); }
+        to { opacity: 1; filter: blur(0); transform: translateY(0); }
       }
       .gdm-char-item {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -773,7 +1130,23 @@ window.__ModuleLoader__.load({
         border-radius: var(--gdm-radius);
         border: 1px solid var(--gdm-border);
         background: var(--gdm-card);
+        transition: background-color 360ms var(--gdm-ease-silk), border-color 360ms var(--gdm-ease-silk), transform 340ms var(--gdm-ease-spring);
+        animation: gdmRevealIn 420ms var(--gdm-ease-silk) var(--gdm-delay, 0ms) both;
       }
+      .gdm-char-item::before,
+      .gdm-bubble::before,
+      .gdm-turn-actor-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(90deg, var(--gdm-soft) 0%, color-mix(in srgb, var(--gdm-signal) 10%, transparent) 52%, transparent 100%);
+        transition: opacity 420ms var(--gdm-ease-silk);
+      }
+      .gdm-char-item:hover::before { opacity: 0.8; }
+      .gdm-bubble:hover::before, .gdm-turn-actor-card:hover::before { opacity: 0.65; }
       .gdm-char-drawer {
         display: flex;
         flex-direction: column;
@@ -797,6 +1170,7 @@ window.__ModuleLoader__.load({
         border-radius: 8px;
         border: 1px solid var(--gdm-border);
         background: var(--gdm-surface);
+        transition: border-color 280ms var(--gdm-ease-fluid), background-color 360ms var(--gdm-ease-silk);
       }
       .gdm-blocks {
         display: inline-flex;
@@ -810,9 +1184,10 @@ window.__ModuleLoader__.load({
         border: 1px solid var(--gdm-border);
         background: transparent;
         opacity: 0.45;
+        transition: background-color 340ms var(--gdm-ease-silk), border-color 340ms var(--gdm-ease-silk), opacity 280ms ease;
       }
       .gdm-block.is-filled {
-        background: var(--gdm-accent);
+        background: linear-gradient(90deg, var(--gdm-accent), color-mix(in srgb, var(--gdm-accent) 65%, var(--gdm-signal)));
         border-color: var(--gdm-accent);
         opacity: 1;
       }
@@ -823,15 +1198,21 @@ window.__ModuleLoader__.load({
         background: var(--gdm-border);
         overflow: hidden;
       }
+      @keyframes gdmGradientDrift {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
+      }
       .gdm-meter-fill {
         height: 100%;
-        background: var(--gdm-accent);
+        background: linear-gradient(90deg, var(--gdm-accent), var(--gdm-signal), var(--gdm-accent));
+        background-size: 200% 100%;
         border-radius: 999px;
+        animation: gdmGradientDrift 6s linear infinite;
       }
       .gdm-spoiler-mask {
         filter: blur(5px);
         user-select: none;
-        transition: filter 0.15s ease;
+        transition: filter 380ms var(--gdm-ease-silk);
       }
       .gdm-note-item {
         display: flex;
@@ -842,23 +1223,45 @@ window.__ModuleLoader__.load({
         border: 1px solid var(--gdm-border);
         background: var(--gdm-surface);
         font-size: 12px;
+        animation: gdmRevealIn 400ms var(--gdm-ease-silk) var(--gdm-delay, 0ms) both;
       }
       .gdm-style-opt {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         text-align: left;
         display: flex;
         flex-direction: column;
         gap: 2px;
-        padding: 8px 10px;
+        padding: 9px 11px;
         border-radius: calc(var(--gdm-radius) - 2px);
         border: 1px solid var(--gdm-border);
         background: var(--gdm-surface);
         color: var(--gdm-ink);
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: border-color 320ms var(--gdm-ease-fluid), background-color 400ms var(--gdm-ease-silk), transform 340ms var(--gdm-ease-spring);
+      }
+      .gdm-style-opt::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(125deg, var(--gdm-soft), color-mix(in srgb, var(--gdm-signal) 12%, transparent));
+        transition: opacity 380ms var(--gdm-ease-silk);
+      }
+      .gdm-style-opt:hover {
+        border-color: var(--gdm-border-strong);
+        transform: translateY(-1px);
+      }
+      .gdm-style-opt:hover::before,
+      .gdm-style-opt.is-active::before {
+        opacity: 1;
       }
       .gdm-style-opt.is-active {
         border-color: var(--gdm-border-strong);
-        background: var(--gdm-soft);
       }
       .gdm-turn {
         display: flex;
@@ -866,11 +1269,22 @@ window.__ModuleLoader__.load({
         gap: 10px;
       }
       .gdm-turn-drawer {
+        position: relative;
+        overflow: hidden;
         margin-top: 8px;
         border: 1px solid var(--gdm-border);
         border-radius: var(--gdm-radius);
         background: var(--gdm-card);
         padding: 9px 11px;
+        transition: background-color 420ms var(--gdm-ease-silk), border-color 420ms var(--gdm-ease-silk);
+      }
+      .gdm-turn-drawer::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 1.5px;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent, var(--gdm-accent), var(--gdm-signal), transparent);
       }
       .gdm-turn-drawer > summary {
         cursor: pointer;
@@ -885,6 +1299,9 @@ window.__ModuleLoader__.load({
         margin-top: 8px;
       }
       .gdm-turn-actor-card {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         gap: 5px;
@@ -892,8 +1309,12 @@ window.__ModuleLoader__.load({
         border-radius: calc(var(--gdm-radius) - 2px);
         border: 1px solid var(--gdm-border);
         background: var(--gdm-surface);
+        transition: background-color 360ms var(--gdm-ease-silk), border-color 360ms var(--gdm-ease-silk);
       }
       .gdm-bubble {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         display: flex;
         gap: 11px;
         align-items: flex-start;
@@ -901,6 +1322,8 @@ window.__ModuleLoader__.load({
         border-radius: var(--gdm-radius);
         border: 1px solid var(--gdm-border);
         background: var(--gdm-bubble-bg);
+        transition: background-color 480ms var(--gdm-ease-silk), border-color 420ms var(--gdm-ease-silk), box-shadow 480ms var(--gdm-ease-silk);
+        animation: gdmProseResolve 620ms var(--gdm-ease-silk) var(--gdm-delay, 0ms) both;
       }
       .gdm-bubble-body {
         flex: 1 1 auto;
@@ -916,11 +1339,11 @@ window.__ModuleLoader__.load({
       .gdm-narration {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
-        line-height: 1.65;
+        line-height: 1.68;
       }
       [data-gdm-style="warm"] .gdm-narration {
         color: var(--gdm-muted);
-        border-left: 2px solid var(--gdm-border);
+        border-left: 2px solid var(--gdm-border-strong);
         padding-left: 10px;
       }
       .gdm-toast {
@@ -929,6 +1352,7 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         border: 1px solid var(--gdm-border);
         background: var(--gdm-soft);
+        animation: gdmRevealIn 320ms var(--gdm-ease-silk) both;
       }
       .gdm-toast.is-error {
         border-color: rgba(197, 79, 79, 0.45);
@@ -957,7 +1381,12 @@ window.__ModuleLoader__.load({
         font-size: 11.5px;
         color: var(--gdm-muted);
       }
+      @keyframes gdmModalIn {
+        from { opacity: 0; transform: scale(0.975) translateY(12px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
       .gdm-overlay-dialog {
+        position: relative;
         width: min(680px, 94vw);
         max-height: 86vh;
         display: flex;
@@ -968,6 +1397,17 @@ window.__ModuleLoader__.load({
         color: var(--gdm-ink);
         box-shadow: 0 24px 58px rgba(0, 0, 0, 0.35);
         overflow: hidden;
+        animation: gdmModalIn 360ms var(--gdm-ease-silk) both;
+        transition: background-color 520ms var(--gdm-ease-silk), border-color 480ms var(--gdm-ease-silk);
+      }
+      .gdm-overlay-dialog::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 1.5px;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent, var(--gdm-accent), var(--gdm-signal), transparent);
+        z-index: 2;
       }
       .gdm-overlay-header {
         display: flex;
@@ -982,6 +1422,27 @@ window.__ModuleLoader__.load({
         min-height: 0;
         overflow-y: auto;
       }
+      .gdm-root button:focus-visible,
+      .gdm-root input:focus-visible,
+      .gdm-root select:focus-visible,
+      .gdm-root summary:focus-visible,
+      .gdm-turn button:focus-visible,
+      .gdm-turn summary:focus-visible,
+      .gdm-overlay-dialog button:focus-visible {
+        outline: 2px solid var(--gdm-signal);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gdm-root *,
+        .gdm-turn *,
+        .gdm-status *,
+        .gdm-overlay-dialog *,
+        .gdm-ripple-stage * {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
     `
 
     function ensureStyle() {
@@ -994,6 +1455,173 @@ window.__ModuleLoader__.load({
       return () => {
         try { style.remove?.() } catch {}
       }
+    }
+
+    function ensureRippleStage() {
+      if (typeof document === 'undefined' || !document.body) return null
+      if (typeof document.getElementById === 'function') {
+        const existing = document.getElementById(RIPPLE_STAGE_ID)
+        if (existing) return existing
+      }
+      if (typeof document.createElement !== 'function') return null
+      const stage = document.createElement('div')
+      stage.id = RIPPLE_STAGE_ID
+      stage.className = 'gdm-ripple-stage'
+      stage.setAttribute?.('aria-hidden', 'true')
+      document.body.appendChild(stage)
+      return stage
+    }
+
+    function spawnGdmRipple(event) {
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function') return
+      try {
+        if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+      } catch {}
+      const target = event?.target?.closest?.('.gdm-btn, .gdm-seg-btn, .gdm-tab-btn, .gdm-strip-chip, .gdm-style-opt')
+      if (!target || target.disabled || typeof target.getBoundingClientRect !== 'function') return
+      const stage = ensureRippleStage()
+      if (!stage) return
+      const rect = target.getBoundingClientRect()
+      if (!rect || rect.width <= 0 || rect.height <= 0) return
+
+      let cs = null
+      try {
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+          cs = window.getComputedStyle(target)
+        }
+      } catch {}
+
+      const dot = document.createElement('span')
+      const size = Math.max(rect.width, rect.height) * 0.6
+      const x = Number.isFinite(event.clientX) ? event.clientX - rect.left : rect.width / 2
+      const y = Number.isFinite(event.clientY) ? event.clientY - rect.top : rect.height / 2
+      dot.className = 'gdm-ripple-dot'
+      dot.style.width = size + 'px'
+      dot.style.height = size + 'px'
+      dot.style.left = (x - size / 2) + 'px'
+      dot.style.top = (y - size / 2) + 'px'
+
+      const clip = document.createElement('div')
+      clip.className = 'gdm-ripple-clip'
+      clip.style.left = rect.left + 'px'
+      clip.style.top = rect.top + 'px'
+      clip.style.width = rect.width + 'px'
+      clip.style.height = rect.height + 'px'
+      clip.style.borderRadius = cs?.borderRadius || '8px'
+      clip.style.color = cs?.color || 'var(--gdm-ink)'
+      if (typeof cs?.getPropertyValue === 'function') {
+        const accentVal = cs.getPropertyValue('--gdm-accent')?.trim()
+        const signalVal = cs.getPropertyValue('--gdm-signal')?.trim()
+        if (accentVal) clip.style.setProperty?.('--gdm-accent', accentVal)
+        if (signalVal) clip.style.setProperty?.('--gdm-signal', signalVal)
+      }
+      clip.appendChild(dot)
+      stage.appendChild(clip)
+      setTimeout(() => { try { clip.remove?.() } catch {} }, 780)
+    }
+
+    function TheaterIcon() {
+      return h('svg', {
+        width: 15,
+        height: 15,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true'
+      },
+        h('path', { d: 'M4 5h10v7a5 5 0 0 1-10 0V5Z' }),
+        h('path', { d: 'M14 9h6v5a4.5 4.5 0 0 1-7.5 3.3' }),
+        h('path', { d: 'M7.5 9.5h.01M10.5 9.5h.01' }),
+        h('path', { d: 'M7 13c1 .8 3 .8 4 0' })
+      )
+    }
+
+    function BgOrnamentsLayer({ sweeping }) {
+      return h(Fragment, null,
+        h('div', { className: 'gdm-bg-stage', 'aria-hidden': 'true' },
+          h('div', { className: 'gdm-atmos' },
+            h('div', { className: 'gdm-atmos-layer gdm-atmos-warm' }),
+            h('div', { className: 'gdm-atmos-layer gdm-atmos-glass' }),
+            h('div', { className: 'gdm-atmos-layer gdm-atmos-director' })
+          ),
+          // 1. Tactile Manuscript (warm): Left proscenium sweeping arch + lower-right silk curve
+          h('svg', {
+            className: 'gdm-ornament-layer gdm-ornament-warm',
+            viewBox: '0 0 600 900',
+            preserveAspectRatio: 'xMidYMid slice',
+            fill: 'none'
+          },
+            h('g', { stroke: 'var(--gdm-accent)', strokeWidth: 1.2 },
+              h('circle', { cx: -20, cy: 210, r: 170 }),
+              h('circle', { cx: -20, cy: 210, r: 245, strokeDasharray: '4 7', strokeOpacity: 0.7, className: 'gdm-orbit-spin-rev' }),
+              h('path', { d: 'M 40 -20 C 110 200, 90 480, -15 740' }),
+              h('path', { d: 'M 80 -20 C 155 220, 125 510, 15 790', className: 'gdm-silk-flow', strokeOpacity: 0.72 }),
+              h('circle', { cx: 560, cy: 60, r: 90, strokeDasharray: '3 6', strokeOpacity: 0.65, className: 'gdm-orbit-spin' })
+            ),
+            h('g', { stroke: 'var(--gdm-signal)', strokeWidth: 1.1 },
+              h('circle', { cx: 540, cy: 810, r: 145 }),
+              h('circle', { cx: 540, cy: 810, r: 225, strokeDasharray: '5 7', strokeOpacity: 0.68, className: 'gdm-orbit-spin' }),
+              h('path', { d: 'M 250 920 C 370 780, 470 690, 620 605', className: 'gdm-silk-flow' }),
+              h('circle', { cx: 430, cy: 765, r: 5 }),
+              h('circle', { cx: 430, cy: 765, r: 10, className: 'gdm-node-halo' })
+            )
+          ),
+          // 2. Nocturne Frosted Glass (glass): Diagonal spotlight rings & orbital silk curves
+          h('svg', {
+            className: 'gdm-ornament-layer gdm-ornament-glass',
+            viewBox: '0 0 600 900',
+            preserveAspectRatio: 'xMidYMid slice',
+            fill: 'none'
+          },
+            h('g', { stroke: 'var(--gdm-accent)', strokeWidth: 1.2 },
+              h('circle', { cx: 525, cy: 95, r: 130, strokeDasharray: '5 7', className: 'gdm-orbit-spin' }),
+              h('circle', { cx: 525, cy: 95, r: 215 }),
+              h('circle', { cx: 525, cy: 95, r: 305, strokeOpacity: 0.62, strokeDasharray: '3 8', className: 'gdm-orbit-spin-rev' }),
+              h('path', { d: 'M 280 -20 C 375 160, 465 265, 620 330' }),
+              h('path', { d: 'M 215 -10 C 340 205, 480 315, 625 405', className: 'gdm-silk-flow', strokeOpacity: 0.78 })
+            ),
+            h('g', { stroke: 'var(--gdm-signal)', strokeWidth: 1.1 },
+              h('circle', { cx: 65, cy: 805, r: 115 }),
+              h('circle', { cx: 65, cy: 805, r: 195, strokeDasharray: '5 7', strokeOpacity: 0.74, className: 'gdm-orbit-spin' }),
+              h('path', { d: 'M -15 585 Q 130 645 215 920', className: 'gdm-silk-flow' }),
+              h('circle', { cx: 145, cy: 695, r: 5 }),
+              h('circle', { cx: 145, cy: 695, r: 10, className: 'gdm-node-halo' }),
+              h('circle', { cx: 465, cy: 195, r: 5 }),
+              h('circle', { cx: 465, cy: 195, r: 10, className: 'gdm-node-halo' })
+            )
+          ),
+          // 3. Studio Monitor (director): Top-left astrolabe degree arcs + right-edge cue arc
+          h('svg', {
+            className: 'gdm-ornament-layer gdm-ornament-director',
+            viewBox: '0 0 600 900',
+            preserveAspectRatio: 'xMidYMid slice',
+            fill: 'none'
+          },
+            h('g', { stroke: 'var(--gdm-accent)', strokeWidth: 1.2 },
+              h('circle', { cx: 85, cy: 110, r: 120 }),
+              h('circle', { cx: 85, cy: 110, r: 185, strokeDasharray: '6 6', className: 'gdm-orbit-spin' }),
+              h('circle', { cx: 85, cy: 110, r: 260, strokeDasharray: '2 8', strokeOpacity: 0.65, className: 'gdm-orbit-spin-rev' }),
+              h('path', { d: 'M -15 270 C 135 235, 225 140, 295 -15', className: 'gdm-silk-flow' }),
+              h('line', { x1: 85, y1: 0, x2: 85, y2: 230, strokeOpacity: 0.32, strokeDasharray: '2 5' }),
+              h('line', { x1: 0, y1: 110, x2: 255, y2: 110, strokeOpacity: 0.32, strokeDasharray: '2 5' })
+            ),
+            h('g', { stroke: 'var(--gdm-signal)', strokeWidth: 1.15 },
+              h('circle', { cx: 565, cy: 490, r: 190, strokeDasharray: '4 7', className: 'gdm-orbit-spin-rev' }),
+              h('circle', { cx: 565, cy: 490, r: 280, strokeOpacity: 0.56 }),
+              h('path', { d: 'M 415 920 C 460 700, 505 445, 435 -15', className: 'gdm-silk-flow' }),
+              h('circle', { cx: 465, cy: 525, r: 5 }),
+              h('circle', { cx: 465, cy: 525, r: 11, className: 'gdm-node-halo' })
+            )
+          )
+        ),
+        h('div', {
+          className: `gdm-theme-wash${sweeping ? ' is-sweeping' : ''}`,
+          'aria-hidden': 'true'
+        })
+      )
     }
 
     function cleanStr(value) {
@@ -1189,6 +1817,7 @@ window.__ModuleLoader__.load({
       uiStyle,
       t,
       busy,
+      staggerIndex = 0,
       onUpdate,
       onRebuild,
       onRemove
@@ -1223,7 +1852,7 @@ window.__ModuleLoader__.load({
       return h('div', {
         className: 'gdm-char-item',
         'data-char-id': char.id,
-        style: { borderLeft: `3px solid ${accent}` }
+        style: { borderLeft: `3px solid ${accent}`, '--gdm-delay': `${staggerIndex * 65}ms` }
       },
         h('div', { className: 'gdm-row' },
           h('div', { className: 'gdm-row-start', style: { flex: '1 1 160px' } },
@@ -1421,13 +2050,13 @@ window.__ModuleLoader__.load({
     function LiveThinkingBanner({ live, t }) {
       if (!live || !Array.isArray(live.actors) || live.actors.length === 0) return null
       const running = live.phase === 'running'
-      return h('div', { className: 'gdm-live-banner', role: 'status' },
+      return h('div', { className: `gdm-live-banner${running ? ' is-running' : ''}`, role: 'status' },
         h('div', { className: 'gdm-row' },
           h('strong', { style: { fontSize: '12.5px' } }, running ? t.liveRunning : t.liveDone),
           h('span', { className: 'gdm-pill is-accent' }, t.liveCount(live.actors.length))
         ),
         h('div', { className: 'gdm-live-chips' },
-          live.actors.map(actor => {
+          live.actors.map((actor, idx) => {
             const statusText = actor.status === 'thinking'
               ? t.liveThinking
               : actor.status === 'error'
@@ -1439,7 +2068,7 @@ window.__ModuleLoader__.load({
                 ? 'is-ok'
                 : 'is-accent'
             const dur = formatDuration(actor.durationMs)
-            return h('div', { key: actor.charId, className: 'gdm-live-chip' },
+            return h('div', { key: actor.charId, className: 'gdm-live-chip', style: { '--gdm-delay': `${idx * 90}ms` } },
               h('div', { className: 'gdm-row' },
                 h('div', { className: 'gdm-row-start' },
                   h(Avatar, { name: actor.name, url: actor.avatarUrl, color: charAccentColor(actor.charId || actor.name) }),
@@ -1478,12 +2107,29 @@ window.__ModuleLoader__.load({
       const [peekHooks, setPeekHooks] = React.useState({})
       const [error, setError] = React.useState('')
       const [notice, setNotice] = React.useState('')
+      const [themeSweeping, setThemeSweeping] = React.useState(false)
 
       const mountedRef = React.useRef(true)
+      const prevStyleRef = React.useRef(uiStyle)
       React.useEffect(() => {
         mountedRef.current = true
         return () => { mountedRef.current = false }
       }, [])
+
+      React.useEffect(() => {
+        if (prevStyleRef.current === uiStyle) return undefined
+        prevStyleRef.current = uiStyle
+        try {
+          if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            return undefined
+          }
+        } catch {}
+        setThemeSweeping(true)
+        const timer = setTimeout(() => {
+          if (mountedRef.current) setThemeSweeping(false)
+        }, 780)
+        return () => clearTimeout(timer)
+      }, [uiStyle])
 
       React.useEffect(() => {
         return prefStore.subscribe(() => {
@@ -1656,7 +2302,7 @@ window.__ModuleLoader__.load({
         ? ui.assetUrl(stageAssetFile)
         : `/api/dsh-tavern/plugin-assets/${PLUGIN_ID}/${stageAssetFile}`
 
-      const renderCharRow = char => h(CharacterRow, {
+      const renderCharRow = (char, idx = 0) => h(CharacterRow, {
         key: char.id,
         char,
         catalog: modelsData.catalog,
@@ -1664,6 +2310,7 @@ window.__ModuleLoader__.load({
         uiStyle,
         t,
         busy,
+        staggerIndex: idx,
         onUpdate: (charId, patch) => runAction(
           () => ui.callHost(`${PLUGIN_ID}/update-character`, { gameId, charId, patch })
         ),
@@ -1751,15 +2398,15 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'gdm-muted', style: { fontWeight: 700, color: 'var(--gdm-accent)' } },
                     t.presentSection(presentChars.length)
                   ),
-                  presentChars.map(renderCharRow),
+                  presentChars.map((c, idx) => renderCharRow(c, idx)),
                   offscreenChars.length > 0 && h(Fragment, null,
                     h('div', { className: 'gdm-muted', style: { fontWeight: 700, marginTop: '4px' } },
                       t.offscreenSection(offscreenChars.length)
                     ),
-                    offscreenChars.map(renderCharRow)
+                    offscreenChars.map((c, idx) => renderCharRow(c, presentChars.length + idx))
                   )
                 )
-              : characters.map(renderCharRow)
+              : characters.map((c, idx) => renderCharRow(c, idx))
         )
       } else if (activeTab === 'offscreen') {
         tabContent = h('div', { className: 'gdm-card' },
@@ -1996,13 +2643,26 @@ window.__ModuleLoader__.load({
         )
       }
 
-      return h('div', { className: 'gdm-root', 'data-gdm-style': uiStyle },
+      const handleSpotlightMove = event => {
+        try {
+          if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+        } catch {}
+        const band = event?.currentTarget
+        if (!band || typeof band.getBoundingClientRect !== 'function' || !band.style?.setProperty) return
+        const rect = band.getBoundingClientRect()
+        band.style.setProperty('--gdm-lx', `${event.clientX - rect.left}px`)
+        band.style.setProperty('--gdm-ly', `${event.clientY - rect.top}px`)
+      }
+
+      return h('div', { className: 'gdm-root', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
+        h(BgOrnamentsLayer, { sweeping: themeSweeping }),
         // Header Card
-        h('div', { className: 'gdm-card' },
+        h('div', { className: 'gdm-card gdm-spotlight-band', onPointerMove: handleSpotlightMove },
           h('div', { className: 'gdm-row' },
             h('div', null,
               h('div', { className: 'gdm-row-start' },
-                h('h3', { className: 'gdm-title' }, `🎭 ${t.panelTitle}`),
+                h('span', { className: 'gdm-brand-seal', 'aria-hidden': 'true' }, h(TheaterIcon)),
+                h('h3', { className: 'gdm-title' }, t.panelTitle),
                 h('span', { className: `gdm-pill ${state.enabled ? 'is-ok' : ''}` }, state.enabled ? t.enabled : t.disabled)
               ),
               h('div', { className: 'gdm-muted' }, t.presentSummary(presentChars.length, characters.length))
@@ -2097,7 +2757,7 @@ window.__ModuleLoader__.load({
 
         h(LiveThinkingBanner, { live, t }),
 
-        uiStyle === 'glass' && characters.length > 0 && h('div', { className: 'gdm-quick-strip' },
+        characters.length > 0 && h('div', { className: 'gdm-quick-strip' },
           h('div', { className: 'gdm-muted', style: { fontSize: '11.5px', fontWeight: 600 } }, t.quickStripTitle),
           h('div', { className: 'gdm-strip-chips' },
             characters.map(c => {
@@ -2180,7 +2840,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function VerbatimBubble({ actor, charId, content, antiSpoiler, t }) {
+    function VerbatimBubble({ actor, charId, content, antiSpoiler, t, staggerIndex = 0 }) {
       const [peek, setPeek] = React.useState(false)
       const name = actor?.name || charId || t.fallbackCharName
       const avatarUrl = actor?.avatarUrl || ''
@@ -2193,7 +2853,7 @@ window.__ModuleLoader__.load({
       return h('div', {
         className: 'gdm-bubble',
         'data-char-id': charId || actor?.charId || '',
-        style: { borderLeft: `3px solid ${accent}` }
+        style: { borderLeft: `3px solid ${accent}`, '--gdm-delay': `${staggerIndex * 110}ms` }
       },
         h(Avatar, { name, url: avatarUrl, color: accent, large: true }),
         h('div', { className: 'gdm-bubble-body' },
@@ -2235,6 +2895,8 @@ window.__ModuleLoader__.load({
     function createReceiptCache(ui) {
       const receipts = new Map() // `${gameId}:${turn}` -> { textVersion, stale, receipt }
       const gameStates = new Map() // gameId -> state
+      const stateInflight = new Map() // gameId -> Promise
+      const receiptInflight = new Map() // `${gameId}:${turn}` -> Promise
       const listeners = new Map() // gameId -> Set<fn>
       const watchedGames = new Set()
 
@@ -2287,31 +2949,46 @@ window.__ModuleLoader__.load({
       async function fetchState(gameId) {
         if (!gameId) return null
         if (gameStates.has(gameId)) return gameStates.get(gameId)
-        const st = await ui.callHost(`${PLUGIN_ID}/state`, { gameId }).catch(() => null)
-        if (st) {
-          gameStates.set(gameId, st)
-          notify(gameId)
-        }
-        return st
+        if (stateInflight.has(gameId)) return stateInflight.get(gameId)
+        const p = Promise.resolve(ui.callHost(`${PLUGIN_ID}/state`, { gameId }))
+          .then(st => {
+            if (st) {
+              gameStates.set(gameId, st)
+              notify(gameId)
+            }
+            return st || null
+          })
+          .catch(() => null)
+          .finally(() => { stateInflight.delete(gameId) })
+        stateInflight.set(gameId, p)
+        return p
       }
 
       async function fetchReceipt(gameId, turn, textVersion) {
         if (!gameId || !turn) return null
         const key = `${gameId}:${turn}`
-        const res = await ui.callHost(`${PLUGIN_ID}/turn-receipts`, {
+        if (receiptInflight.has(key)) return receiptInflight.get(key)
+        const p = Promise.resolve(ui.callHost(`${PLUGIN_ID}/turn-receipts`, {
           gameId,
           turn,
           ...(textVersion ? { textVersion } : {})
-        }).catch(() => null)
-        if (res) {
-          receipts.set(key, {
-            textVersion: res.textVersion || null,
-            stale: Boolean(res.stale),
-            receipt: res.receipt || null
+        }))
+          .then(res => {
+            if (res && typeof res === 'object') {
+              receipts.set(key, {
+                textVersion: res.textVersion || null,
+                stale: Boolean(res.stale),
+                receipt: res.receipt || null
+              })
+              notify(gameId)
+              return res
+            }
+            return null
           })
-          notify(gameId)
-        }
-        return res
+          .catch(() => null)
+          .finally(() => { receiptInflight.delete(key) })
+        receiptInflight.set(key, p)
+        return p
       }
 
       return {
@@ -2387,22 +3064,59 @@ window.__ModuleLoader__.load({
       if (greeting === true) return children ?? null
 
       const groupState = cache.getState(gameId)
-      if (groupState && groupState.enabled === false) return children ?? null
-
       const record = cache.getReceiptRecord(gameId, turn)
       const receipt = record?.receipt || null
       const actors = Array.isArray(receipt?.actors) ? receipt.actors : []
       const offscreenLogs = Array.isArray(receipt?.offscreenLogs) ? receipt.offscreenLogs : []
-      if (!receipt || (actors.length === 0 && offscreenLogs.length === 0)) {
+
+      const fallbackActors = actors.length === 0 && Array.isArray(groupState?.characters)
+        ? groupState.characters.map(c => ({
+            charId: c.id,
+            id: c.id,
+            name: c.name,
+            avatarUrl: c.avatarUrl || '',
+            ok: true
+          }))
+        : []
+      const fallbackParsed = actors.length === 0 ? parseBubbleSegments(text, fallbackActors) : null
+      const hasMarkerFallback = Boolean(fallbackParsed?.hasMarkers)
+
+      if (groupState && groupState.enabled === false && !hasMarkerFallback) return children ?? null
+      if ((!receipt || (actors.length === 0 && offscreenLogs.length === 0)) && !hasMarkerFallback) {
         return children ?? null
       }
 
       const t = getDict(groupState?.locale || localLocale)
       const antiSpoiler = groupState?.antiSpoiler === true
-      const outputMode = receipt.outputMode || groupState?.outputMode || 'fused'
+      const outputMode = receipt?.outputMode || (hasMarkerFallback ? 'bubbles' : (groupState?.outputMode || 'fused'))
+
+      if (actors.length === 0 && hasMarkerFallback) {
+        const markersNotReady = streaming && !settled && !fallbackParsed.hasClosedMarker
+        if (!markersNotReady) {
+          return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
+            fallbackParsed.segments.map((seg, idx) => {
+              if (seg.type === 'narration') {
+                return MarkdownText
+                  ? h(MarkdownText, { key: `n-${idx}`, text: seg.text, streaming })
+                  : h('div', { key: `n-${idx}`, className: 'gdm-narration' }, seg.text)
+              }
+              return h(VerbatimBubble, {
+                key: `b-${seg.charId}-${idx}`,
+                actor: seg.actor,
+                charId: seg.charId,
+                content: seg.content,
+                antiSpoiler,
+                t,
+                staggerIndex: idx
+              })
+            }),
+            h(OffscreenLogsDrawer, { logs: offscreenLogs, antiSpoiler, t })
+          )
+        }
+      }
 
       if (actors.length === 0) {
-        return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle },
+        return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
           children || null,
           h(OffscreenLogsDrawer, { logs: offscreenLogs, antiSpoiler, t })
         )
@@ -2413,21 +3127,22 @@ window.__ModuleLoader__.load({
         const markersNotReady = !parsed.hasMarkers || (streaming && !settled && !parsed.hasClosedMarker)
 
         if (markersNotReady) {
-          return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle },
+          return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
             children || (text ? h('div', { className: 'gdm-narration' }, text) : null),
-            actors.map(actor => h(VerbatimBubble, {
+            actors.map((actor, idx) => h(VerbatimBubble, {
               key: actor.charId,
               actor,
               charId: actor.charId,
               content: actor.actionAndSpeech,
               antiSpoiler,
-              t
+              t,
+              staggerIndex: idx
             })),
             h(OffscreenLogsDrawer, { logs: offscreenLogs, antiSpoiler, t })
           )
         }
 
-        return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle },
+        return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
           parsed.segments.map((seg, idx) => {
             if (seg.type === 'narration') {
               return MarkdownText
@@ -2440,23 +3155,25 @@ window.__ModuleLoader__.load({
               charId: seg.charId,
               content: seg.content,
               antiSpoiler,
-              t
+              t,
+              staggerIndex: idx
             })
           }),
-          parsed.unplacedActors.map(actor => h(VerbatimBubble, {
+          parsed.unplacedActors.map((actor, idx) => h(VerbatimBubble, {
             key: `u-${actor.charId}`,
             actor,
             charId: actor.charId,
             content: actor.actionAndSpeech,
             antiSpoiler,
-            t
+            t,
+            staggerIndex: parsed.segments.length + idx
           })),
           h(OffscreenLogsDrawer, { logs: offscreenLogs, antiSpoiler, t })
         )
       }
 
       // Fused mode
-      return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle },
+      return h('div', { className: 'gdm-turn', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
         children || null,
         h('details', { className: 'gdm-turn-drawer' },
           h('summary', null, t.turnDrawerTitle(actors.length)),
@@ -2515,6 +3232,13 @@ window.__ModuleLoader__.load({
       const characters = Array.isArray(state.characters) ? state.characters : []
       const presentCount = characters.filter(c => c.present !== false).length
       const modeLabel = state.outputMode === 'bubbles' ? t.modeBubbles : t.modeFused
+      let selectedTurnView = ''
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          selectedTurnView = window.localStorage.getItem('dsh-tavern-turn-view') || ''
+        }
+      } catch {}
+      const viewMismatch = state.enabled === true && Boolean(selectedTurnView) && selectedTurnView !== `${PLUGIN_ID}:group-dm-view`
 
       return h('div', { className: 'gdm-status', 'data-gdm-style': uiStyle },
         h('span', { className: `gdm-pill ${state.enabled ? 'is-ok' : ''}` },
@@ -2522,7 +3246,29 @@ window.__ModuleLoader__.load({
         ),
         h('span', { className: 'gdm-pill is-accent' }, modeLabel),
         h('span', { className: 'gdm-pill' }, t.presentSummary(presentCount, characters.length)),
-        state.antiSpoiler ? h('span', { className: 'gdm-pill is-warn' }, t.antiSpoiler) : null
+        state.antiSpoiler ? h('span', { className: 'gdm-pill is-warn' }, t.antiSpoiler) : null,
+        viewMismatch ? h('span', { className: 'gdm-pill is-warn' }, t.turnViewMismatchHint) : null
+      )
+    }
+
+    function GroupOverlayDialog({ ui, gameId, prefStore, close }) {
+      const [uiStyle, setUiStyle] = React.useState(() => prefStore.getStyle())
+      const [localLocale, setLocalLocale] = React.useState(() => prefStore.getLocale())
+
+      React.useEffect(() => prefStore.subscribe(() => {
+        setUiStyle(prefStore.getStyle())
+        setLocalLocale(prefStore.getLocale())
+      }), [prefStore])
+
+      const activeT = getDict(localLocale)
+      return h('div', { className: 'gdm-overlay-dialog', 'data-gdm-style': uiStyle, onClick: spawnGdmRipple },
+        h('div', { className: 'gdm-overlay-header' },
+          h('strong', { className: 'gdm-serif' }, activeT.overlayTitle),
+          h('button', { type: 'button', className: 'gdm-btn is-sm', onClick: close }, activeT.closeBtn)
+        ),
+        h('div', { className: 'gdm-overlay-body' },
+          h(GroupDmPanel, { key: gameId, ui, gameId, visible: true, prefStore })
+        )
       )
     }
 
@@ -2535,8 +3281,16 @@ window.__ModuleLoader__.load({
         if (!ui) return
 
         const removeStyle = ensureStyle()
-        if (removeStyle && typeof ctx.effect === 'function') {
-          ctx.effect(() => removeStyle)
+        ensureRippleStage()
+        if (typeof ctx.effect === 'function') {
+          ctx.effect(() => () => {
+            try { removeStyle?.() } catch {}
+            try {
+              if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+                document.getElementById(RIPPLE_STAGE_ID)?.remove?.()
+              }
+            } catch {}
+          })
         }
 
         const prefStore = createPrefStore()
@@ -2578,18 +3332,7 @@ window.__ModuleLoader__.load({
                 ui.openOverlay({
                   gameId,
                   dismissible: true,
-                  render: ({ gameId: gid, close }) => {
-                    const activeT = getDict(prefStore.getLocale())
-                    return h('div', { className: 'gdm-overlay-dialog', 'data-gdm-style': prefStore.getStyle() },
-                      h('div', { className: 'gdm-overlay-header' },
-                        h('strong', { className: 'gdm-serif' }, activeT.overlayTitle),
-                        h('button', { type: 'button', className: 'gdm-btn is-sm', onClick: close }, activeT.closeBtn)
-                      ),
-                      h('div', { className: 'gdm-overlay-body' },
-                        h(GroupDmPanel, { key: gid || gameId, ui, gameId: gid || gameId, visible: true, prefStore })
-                      )
-                    )
-                  }
+                  render: ({ gameId: gid, close }) => h(GroupOverlayDialog, { ui, gameId: gid || gameId, prefStore, close })
                 })
               }
             }

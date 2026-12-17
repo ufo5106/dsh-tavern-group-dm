@@ -818,3 +818,125 @@ test('Blank DM stage card auto-enables Group DM, persists locale, and ignoreBase
   blankMock.disposeAll()
 })
 
+test('Post-edit autoproof re-binding, state.turnReceipts self-heal, exact-turn readTurnData guard, and rollback pruning', async () => {
+  const mock = createMockTavern({
+    gameId: 'game-rebind',
+    cards: [{ id: 'cards/alice.png', name: '范氏玉', imageUrl: '/img/yu.png' }],
+    rawCards: { 'cards/alice.png': { data: { name: '范氏玉', description: '老闆娘' } } },
+    onRunTask: async () => ({
+      text: JSON.stringify({
+        inner_thought: '先把賬本收起來。',
+        emotion: '從容',
+        action_and_speech: '「進來避避雨吧。」',
+        private_note_update: '見過阿垂帶來的貨。',
+        wants_to_leave: false
+      })
+    })
+  })
+
+  // Override turnData storage with DSH Tavern's real key-bound + <=turn lookup semantics:
+  // saveTurnData({ turn, textVersion, data }) binds to (turn, key), and readTurnData({ turn })
+  // returns the newest record at turn <= wanted whose key equals currentKey(turn).
+  const keyedTurnRecords = [] // { gameId, turn, key, data, updatedAt }
+  mock.tavern.saveTurnData = async function ({ gameId: gId, turn, textVersion, data } = {}) {
+    const cur = mock.turns.get(`${gId}:${turn}`)
+    if (!cur || turn > (await mock.tavern.getTurnState({ gameId: gId })).turn) {
+      throw Object.assign(new Error('这一轮不存在'), { code: 'TAVERN_PLUGIN_TURN_UNAVAILABLE' })
+    }
+    const key = cur.textVersion
+    if (textVersion !== undefined && textVersion !== key) {
+      throw Object.assign(new Error('textVersion stale'), { code: 'TAVERN_PLUGIN_STALE_VERSION' })
+    }
+    for (let i = keyedTurnRecords.length - 1; i >= 0; i--) {
+      if (keyedTurnRecords[i].gameId === gId && keyedTurnRecords[i].turn === turn && keyedTurnRecords[i].key === key) {
+        keyedTurnRecords.splice(i, 1)
+      }
+    }
+    if (data !== null) {
+      keyedTurnRecords.push({ gameId: gId, turn, key, data: structuredClone(data), updatedAt: Date.now() })
+    }
+    return { turn, textVersion: key }
+  }
+  mock.tavern.readTurnData = async function ({ gameId: gId, turn } = {}) {
+    const matching = keyedTurnRecords
+      .filter(r => r.gameId === gId && r.turn <= turn)
+      .sort((a, b) => b.turn - a.turn || b.updatedAt - a.updatedAt)
+    for (const r of matching) {
+      const active = mock.turns.get(`${gId}:${r.turn}`)
+      if (active && active.textVersion === r.key) {
+        return { turn: r.turn, textVersion: r.key, data: structuredClone(r.data) }
+      }
+    }
+    return null
+  }
+
+  apply(mock.ctx, { autoInstallBlankStage: false })
+
+  const stateHandler = mock.handlers.get(`${pluginName}/state`)
+  const updateSettings = mock.handlers.get(`${pluginName}/update-settings`)
+  const addChar = mock.handlers.get(`${pluginName}/add-character`)
+  const turnReceiptsHandler = mock.handlers.get(`${pluginName}/turn-receipts`)
+  const tool = mock.registeredTools.get('consult_characters')
+
+  await updateSettings({ gameId: 'game-rebind', patch: { enabled: true, outputMode: 'bubbles' } })
+  const { addedCharacter: yu } = await addChar({ gameId: 'game-rebind', cardId: 'cards/alice.png' })
+
+  // Turn 2: consult + settle with original textVersion k2-orig
+  mock.setInFlight(true)
+  await tool.execute({ scene_context: '雨夜店內點起暖燈。' }, { agent: { session: { id: 'game-rebind' } }, signal: new AbortController().signal })
+  await mock.settleTurn(2, '[[group_reply:' + yu.id + ']]「進來避避雨吧。」[[/group_reply]]', 'k2-orig')
+
+  const afterFirst = await stateHandler({ gameId: 'game-rebind' })
+  const tokensAfterFirst = afterFirst.characters[0].estimatedTokens
+  assert.equal(afterFirst.characters[0].privateNotes.length, 1)
+  assert.ok(afterFirst.turnReceipts['2'], 'compact receipt persisted in game state')
+
+  // Simulate dsh-tavern-autoproof editTurn changing Turn 2 textVersion to k2-proofread
+  // and firing onTimelineChanged({ kind: 'edit' }) + second onTurnSettled
+  mock.turns.set('game-rebind:2', {
+    turn: 2,
+    textVersion: 'k2-proofread',
+    text: '[[group_reply:' + yu.id + ']]「進來避避雨吧。」[[/group_reply]]'
+  })
+  await mock.emitTimelineChanged({ kind: 'edit', turn: 2 })
+  await mock.settleTurn(2, '[[group_reply:' + yu.id + ']]「進來避避雨吧。」[[/group_reply]]', 'k2-proofread')
+
+  const r2AfterEdit = await turnReceiptsHandler({ gameId: 'game-rebind', turn: 2 })
+  assert.equal(r2AfterEdit.turn, 2)
+  assert.equal(r2AfterEdit.textVersion, 'k2-proofread')
+  assert.equal(r2AfterEdit.receipt.actors[0].innerThought, '先把賬本收起來。')
+
+  // Must NOT double-increment notes or tokens on second settle
+  const afterEditState = await stateHandler({ gameId: 'game-rebind' })
+  assert.equal(afterEditState.characters[0].privateNotes.length, 1)
+  assert.equal(afterEditState.characters[0].estimatedTokens, tokensAfterFirst)
+  assert.deepEqual(afterEditState.characters[0].witnessedTurns, [2])
+
+  // Exact-turn check: Turn 3 has NO receipt of its own, even though readTurnData(3) falls back to turn<=3 (Turn 2)
+  await mock.settleTurn(3, '一段無角色回執的純旁白。', 'k3-solo')
+  const r3Solo = await turnReceiptsHandler({ gameId: 'game-rebind', turn: 3 })
+  assert.equal(r3Solo.turn, 3)
+  assert.equal(r3Solo.receipt, null)
+
+  // Self-heal check after DSH restart: wipe k2-proofread from keyedTurnRecords (simulating legacy un-rebound edit)
+  for (let i = keyedTurnRecords.length - 1; i >= 0; i--) {
+    if (keyedTurnRecords[i].turn === 2 && keyedTurnRecords[i].key === 'k2-proofread') {
+      keyedTurnRecords.splice(i, 1)
+    }
+  }
+  const healed = await turnReceiptsHandler({ gameId: 'game-rebind', turn: 2 })
+  assert.equal(healed.recovered, true)
+  assert.equal(healed.receipt.actors[0].emotion, '從容')
+  await new Promise(r => setTimeout(r, 10))
+  const readAfterHeal = await mock.tavern.readTurnData({ gameId: 'game-rebind', turn: 2 })
+  assert.equal(readAfterHeal.turn, 2)
+  assert.equal(readAfterHeal.textVersion, 'k2-proofread')
+
+  // Rollback turn 2 prunes state.turnReceipts['2']
+  await mock.emitTimelineChanged({ kind: 'rollback', turn: 2 })
+  const afterRollback = await stateHandler({ gameId: 'game-rebind' })
+  assert.equal(afterRollback.turnReceipts['2'], undefined)
+
+  mock.disposeAll()
+})
+

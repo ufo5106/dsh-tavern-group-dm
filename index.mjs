@@ -96,11 +96,14 @@ export function apply(ctx, options = {}) {
     }
   }
 
+  let dmOrchestrator = null
   const timelineSync = createTimelineSync({
     castStore,
     actorPool,
     tavern,
-    onStateUpdated: publishGroupState
+    onStateUpdated: publishGroupState,
+    onTimelinePruned: evt => dmOrchestrator?.pruneReceiptsFrom?.(evt?.gameId, evt?.turn),
+    onEditRebind: evt => dmOrchestrator?.rebindEditedTurn?.(evt)
   })
 
   const offscreenEngine = createOffscreenEngine({
@@ -111,7 +114,7 @@ export function apply(ctx, options = {}) {
     onStatePublished: publishGroupState
   })
 
-  const dmOrchestrator = createDmOrchestrator({
+  dmOrchestrator = createDmOrchestrator({
     tavern,
     castStore,
     actorPool,
@@ -262,13 +265,42 @@ export function apply(ctx, options = {}) {
       return { gameId: id, turn: 0, textVersion: null, stale: false, receipt: null }
     }
     const record = await castStore.readTurnReceipts(id, targetTurn)
-    const stale = Boolean(textVersion && record && record.textVersion !== textVersion)
+    const exactRecord = record && Number(record.turn) === targetTurn ? record : null
+    if (exactRecord?.data) {
+      const stale = Boolean(textVersion && exactRecord.textVersion && exactRecord.textVersion !== textVersion)
+      return {
+        gameId: id,
+        turn: targetTurn,
+        textVersion: exactRecord.textVersion || null,
+        stale,
+        receipt: exactRecord.data
+      }
+    }
+
+    const state = await castStore.readState(id).catch(() => null)
+    const fallback = state?.turnReceipts?.[String(targetTurn)] || null
+    if (fallback) {
+      // Self-heal turn data binding lazily for turns whose textVersion changed (e.g. proofread edit)
+      castStore.saveTurnReceipts(id, {
+        turn: targetTurn,
+        data: fallback
+      }).catch(() => null)
+      return {
+        gameId: id,
+        turn: targetTurn,
+        textVersion: cleanStr(textVersion) || fallback.textVersion || null,
+        stale: false,
+        receipt: fallback,
+        recovered: true
+      }
+    }
+
     return {
       gameId: id,
       turn: targetTurn,
-      textVersion: record?.textVersion || null,
-      stale,
-      receipt: record?.data ?? null
+      textVersion: null,
+      stale: false,
+      receipt: null
     }
   }))
 
