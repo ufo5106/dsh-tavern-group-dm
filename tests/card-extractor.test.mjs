@@ -3,9 +3,11 @@ import test from 'node:test'
 import { apply } from '../index.mjs'
 import { compileExtractedCharacter, estimateTokens, PREFIX_TOKEN_BUDGET } from '../lib/card-compiler.mjs'
 import {
+  buildExtractionSystemPrompt,
   classifyWorldbookEntries,
   computeCardSourceHash,
   createExtractionStore,
+  DEFAULT_EXTRACT_TIMEOUT_MS,
   extractCharactersFromCard,
   parseExtractionJson
 } from '../lib/card-extractor.mjs'
@@ -569,4 +571,68 @@ test('end-to-end host integration: extract, import same-card actors, parallel is
   assert.equal(rebuilt.character.needsRebuild, true)
   assert.equal(rebuilt.character.memberGen, 2)
   assert.equal(rebuilt.character.compiledMeta.loreCount, 1)
+})
+
+test('extractCharactersFromCard: timeout budget, concise prompt limits & reasoningEffort downgrade', async () => {
+  assert.equal(DEFAULT_EXTRACT_TIMEOUT_MS, 300000)
+
+  const sysPrompt = buildExtractionSystemPrompt('zh-TW')
+  assert.ok(sysPrompt.includes('500 字以内'))
+  assert.ok(sysPrompt.includes('120 字以内'))
+  assert.ok(sysPrompt.includes('保持字段精炼不重复'))
+
+  const cardId = 'cards/reasoning-test.json'
+  const mock = createExtractorMockTavern({
+    cards: {
+      [cardId]: {
+        data: {
+          name: '推理测试卡',
+          description: '包含角色林月。',
+          first_mes: '林月站在门口。'
+        }
+      }
+    },
+    onRunTask() {
+      return {
+        text: JSON.stringify({
+          sharedWorldSummary: '测试背景。',
+          sharedLoreEntryIds: [],
+          characters: [
+            { name: '林月', brief: '测试角色', description: '简洁描述。', defaultPresent: true }
+          ]
+        })
+      }
+    }
+  })
+
+  // Inherited high/medium/xhigh reasoningEffort from state.defaultModel downgrades to low
+  await extractCharactersFromCard({
+    tavern: mock.tavern,
+    gameId: 'g-r1',
+    cardId,
+    state: { defaultModel: { provider: 'openai', model: 'gpt-4.1-mini', reasoningEffort: 'high' } },
+    force: true
+  })
+  assert.equal(mock.runTaskCalls[0].selection.reasoningEffort, 'low')
+
+  // Unset reasoningEffort stays omitted
+  await extractCharactersFromCard({
+    tavern: mock.tavern,
+    gameId: 'g-r2',
+    cardId,
+    state: { defaultModel: { provider: 'openai', model: 'gpt-4.1-mini' } },
+    force: true
+  })
+  assert.equal('reasoningEffort' in mock.runTaskCalls[1].selection, false)
+
+  // Explicit selection.reasoningEffort is preserved as requested
+  await extractCharactersFromCard({
+    tavern: mock.tavern,
+    gameId: 'g-r3',
+    cardId,
+    state: { defaultModel: { provider: 'openai', model: 'gpt-4.1-mini', reasoningEffort: 'high' } },
+    selection: { provider: 'openai', model: 'gpt-4.1-mini', reasoningEffort: 'high' },
+    force: true
+  })
+  assert.equal(mock.runTaskCalls[2].selection.reasoningEffort, 'high')
 })
