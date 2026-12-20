@@ -1121,3 +1121,166 @@ test('Studio UI v2 design system: CSS guardrails, orbital SVG ornaments, gradien
   for (const off of effectCleanups) off()
   assert.equal(headElements.length, 0)
 })
+
+test('Multi-character extraction UI: scan base card, preview/toggle, confirm import, extracted badge & avatarUrl editor', async () => {
+  const { plugin, createHarness } = loadClientModule()
+  const baseCardId = 'cards/harem-base.json'
+  let state = {
+    version: 1,
+    enabled: false,
+    locale: 'zh-TW',
+    ignoreBasePersona: false,
+    baseCard: { cardId: baseCardId, name: '星耀後宮錄', isBlankStage: false },
+    outputMode: 'fused',
+    antiSpoiler: false,
+    maxWakePerTurn: 3,
+    defaultModel: null,
+    offscreen: { enabled: true, intervalTurns: 4, maxActorsPerTick: 2 },
+    pendingHooks: [],
+    characters: []
+  }
+
+  const calls = []
+  const previewResponse = {
+    ok: true,
+    cardId: baseCardId,
+    cardName: '星耀後宮錄',
+    fromCache: true,
+    totalWorldbookEntries: 8,
+    filteredSystemEntries: 2,
+    sharedWorldSummary: '星耀學院四季如春。',
+    sharedLoreEntryIds: ['wb-world'],
+    characters: [
+      {
+        extractId: 'ext-a1',
+        name: '白鈴蘭',
+        aliases: ['會長'],
+        brief: '冷面學生會長',
+        loreEntryIds: ['wb-a', 'wb-a2'],
+        defaultPresent: true,
+        alreadyInGroup: false
+      },
+      {
+        extractId: 'ext-b2',
+        name: '緋櫻',
+        aliases: ['小櫻'],
+        brief: '元氣劍道主將',
+        loreEntryIds: ['wb-b'],
+        defaultPresent: false,
+        alreadyInGroup: false
+      }
+    ]
+  }
+
+  const reg = {}
+  plugin.apply({
+    tavernUi: {
+      registerPanel: def => { reg.panel = def },
+      registerTurnView: def => { reg.turnView = def },
+      registerStatusSection: def => { reg.status = def },
+      watchState: () => () => {},
+      async callHost(name, args = {}) {
+        calls.push({ name, args })
+        if (name === 'dsh-tavern-group-dm/state') return structuredClone(state)
+        if (name === 'dsh-tavern-group-dm/models') return { catalog: [], background: null }
+        if (name === 'dsh-tavern-group-dm/blank-stage-status') return { installed: true, canAutoInstall: true }
+        if (name === 'dsh-tavern-group-dm/extract-card-preview') return structuredClone(previewResponse)
+        if (name === 'dsh-tavern-group-dm/add-extracted-characters') {
+          const added = (args.characters || []).map((c, idx) => ({
+            id: `ex-${idx + 1}`,
+            cardId: args.cardId,
+            sourceType: 'extracted',
+            extractId: c.extractId,
+            sourceCardName: '星耀後宮錄',
+            name: c.name,
+            brief: c.brief,
+            avatarUrl: '',
+            present: c.present !== false,
+            model: null,
+            estimatedTokens: 0,
+            privateNotes: [],
+            emotion: '',
+            agenda: { title: '', progress: 0, max: 4, active: false }
+          }))
+          state = {
+            ...state,
+            enabled: true,
+            ignoreBasePersona: true,
+            characters: [...state.characters, ...added]
+          }
+          return { ...structuredClone(state), addedCharacters: added, skippedCount: 0 }
+        }
+        if (name === 'dsh-tavern-group-dm/update-character') {
+          state = {
+            ...state,
+            characters: state.characters.map(c => c.id === args.charId ? { ...c, ...args.patch } : c)
+          }
+          return structuredClone(state)
+        }
+        throw new Error(`Unexpected RPC: ${name}`)
+      }
+    }
+  })
+
+  const hPanel = createHarness(reg.panel.render({ gameId: 'g-ui-ext', visible: true }))
+  await hPanel.flush()
+
+  // Initial state keeps ignoreBasePersona as the first checkbox (drawer closed by default)
+  assert.equal(findNodes(hPanel.tree, n => n.props?.['data-gdm-extract-drawer'] === 'true').length, 0)
+  const scanBtn = findNodes(hPanel.tree, n => n.type === 'button' && collectText(n).includes('掃描剝離本卡角色'))[0]
+  assert.ok(scanBtn, 'Expected base-card quick extract button')
+  scanBtn.props.onClick()
+  await hPanel.flush()
+
+  assert.ok(calls.some(c => c.name === 'dsh-tavern-group-dm/extract-card-preview' && c.args.cardId === baseCardId))
+  let text = collectText(hPanel.tree)
+  assert.ok(text.includes('快取命中'))
+  assert.ok(text.includes('專屬設定 2 條'))
+  assert.ok(text.includes('白鈴蘭'))
+  assert.ok(text.includes('緋櫻'))
+  assert.ok(text.includes('已自動過濾 2 條'))
+
+  // Toggle second character's presence before confirming import
+  const itemB = findNodes(hPanel.tree, n => n.props?.['data-extract-id'] === 'ext-b2')[0]
+  const togglePresentBtn = findNodes(itemB, n => n.type === 'button' && collectText(n).includes('離場'))[0]
+  assert.ok(togglePresentBtn)
+  togglePresentBtn.props.onClick()
+  await hPanel.flush()
+
+  const confirmBtn = findNodes(hPanel.tree, n => n.type === 'button' && collectText(n).includes('一鍵加入群聊（已選 2 位）'))[0]
+  assert.ok(confirmBtn)
+  confirmBtn.props.onClick()
+  await hPanel.flush()
+
+  const addCall = calls.find(c => c.name === 'dsh-tavern-group-dm/add-extracted-characters')
+  assert.ok(addCall, 'Expected add-extracted-characters RPC call')
+  assert.equal(addCall.args.characters.length, 2)
+  assert.equal(addCall.args.characters[1].present, true)
+
+  // Drawer closes, extracted badges appear, and avatarUrl input is editable
+  assert.equal(findNodes(hPanel.tree, n => n.props?.['data-gdm-extract-drawer'] === 'true').length, 0)
+  text = collectText(hPanel.tree)
+  assert.ok(text.includes('剝離'))
+  assert.ok(text.includes('已從「星耀後宮錄」剝離並加入 2 位角色'))
+
+  const firstRow = findNodes(hPanel.tree, n => n.props?.['data-char-id'] === 'ex-1')[0]
+  const detailsBtn = findNodes(firstRow, n => n.type === 'button' && collectText(n).includes('詳情'))[0]
+  detailsBtn.props.onClick()
+  await hPanel.flush()
+
+  const avatarInput = findNodes(hPanel.tree, n => n.type === 'input' && n.props?.placeholder?.includes('圖片網址'))[0]
+  assert.ok(avatarInput, 'Expected optional avatarUrl input in character drawer')
+  avatarInput.props.onChange({ target: { value: 'https://example.com/linglan.png' } })
+  await hPanel.flush()
+  const saveAvatarBtn = findNodes(hPanel.tree, n => n.type === 'button' && collectText(n).includes('儲存頭像'))[0]
+  saveAvatarBtn.props.onClick()
+  await hPanel.flush()
+
+  assert.ok(calls.some(c =>
+    c.name === 'dsh-tavern-group-dm/update-character' &&
+    c.args.charId === 'ex-1' &&
+    c.args.patch?.avatarUrl === 'https://example.com/linglan.png'
+  ))
+
+  hPanel.unmount()
+})

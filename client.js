@@ -217,7 +217,32 @@ window.__ModuleLoader__.load({
         blankStageRestoredToast: '空白 DM 舞台卡已還原／更新',
         blankStageAlreadyToast: '空白 DM 舞台卡已存在於人物卡庫',
         blankStageFallbackNotice: '無法自動寫入卡庫，請點擊「下載標準 V2 JSON」後拖進酒館匯入',
-        turnViewMismatchHint: '正文樣式未選「群聊劇場」，請於上方切換以顯示氣泡'
+        turnViewMismatchHint: '正文樣式未選「群聊劇場」，請於上方切換以顯示氣泡',
+        extractBaseCardBtn: '✨ 掃描剝離本卡角色',
+        extractFromCardBtn: '✨ 從多角卡剝離',
+        extractCardItemBtn: '剝離多角',
+        extractedCountPill: n => `已剝離 ${n} 人`,
+        extractDrawerTitle: name => `✨ 多角剝離預覽 · ${name || '未命名卡片'}`,
+        extractLoadingHint: '正在以模型解析多角卡並切分專屬世界書…',
+        extractCacheHit: '快取命中',
+        extractFreshScan: '最新解析',
+        extractRescanBtn: '重新掃描',
+        extractFilteredHint: (total, filtered) => `世界書共 ${total} 條，已自動過濾 ${filtered} 條系統／狀態欄條目`,
+        extractSharedWorldLabel: '共通世界觀摘要（全體可見）',
+        extractSelectAll: '全選未入群',
+        extractClearSelection: '取消全選',
+        extractLoreCountPill: n => `專屬設定 ${n} 條`,
+        extractConfirmBtn: n => `一鍵加入群聊（已選 ${n} 位）`,
+        extractEmptySelection: '請先勾選至少 1 位要加入的角色',
+        extractPickCardHint: '請在下方人物卡庫點擊任一張卡片旁的「剝離多角」開始掃描',
+        extractedAddedToast: (cardName, n) => `已從「${cardName || '多角卡'}」剝離並加入 ${n} 位角色`,
+        extractedSkippedHint: n => `（略過 ${n} 位已入群角色）`,
+        extractedBadge: '剝離',
+        avatarUrlLabel: '自訂頭像連結（可選，留空自動顯示首字色塊）',
+        avatarUrlPlaceholder: '貼上圖片網址或站內路徑…',
+        saveAvatar: '儲存頭像',
+        extractNameLabel: '角色名稱',
+        extractBriefPlaceholder: '一句話定位簡述'
       },
       'zh-CN': {
         panelTitle: '群聊剧场',
@@ -353,7 +378,32 @@ window.__ModuleLoader__.load({
         blankStageRestoredToast: '空白 DM 舞台卡已还原／更新',
         blankStageAlreadyToast: '空白 DM 舞台卡已存在于人物卡库',
         blankStageFallbackNotice: '无法自动写入卡库，请点击「下载标准 V2 JSON」后拖进酒馆导入',
-        turnViewMismatchHint: '正文样式未选「群聊剧场」，请在上方切换以显示气泡'
+        turnViewMismatchHint: '正文样式未选「群聊剧场」，请在上方切换以显示气泡',
+        extractBaseCardBtn: '✨ 扫描剥离本卡角色',
+        extractFromCardBtn: '✨ 从多角卡剥离',
+        extractCardItemBtn: '剥离多角',
+        extractedCountPill: n => `已剥离 ${n} 人`,
+        extractDrawerTitle: name => `✨ 多角剥离预览 · ${name || '未命名卡片'}`,
+        extractLoadingHint: '正在以模型解析多角卡并切分专属世界书…',
+        extractCacheHit: '缓存命中',
+        extractFreshScan: '最新解析',
+        extractRescanBtn: '重新扫描',
+        extractFilteredHint: (total, filtered) => `世界书共 ${total} 条，已自动过滤 ${filtered} 条系统／状态栏条目`,
+        extractSharedWorldLabel: '共通世界观摘要（全体可见）',
+        extractSelectAll: '全选未入群',
+        extractClearSelection: '取消全选',
+        extractLoreCountPill: n => `专属设定 ${n} 条`,
+        extractConfirmBtn: n => `一键加入群聊（已选 ${n} 位）`,
+        extractEmptySelection: '请先勾选至少 1 位要加入的角色',
+        extractPickCardHint: '请在下方人物卡库点击任意卡片旁的「剥离多角」开始扫描',
+        extractedAddedToast: (cardName, n) => `已从「${cardName || '多角卡'}」剥离并加入 ${n} 位角色`,
+        extractedSkippedHint: n => `（跳过 ${n} 位已入群角色）`,
+        extractedBadge: '剥离',
+        avatarUrlLabel: '自定义头像链接（可选，留空自动显示首字色块）',
+        avatarUrlPlaceholder: '粘贴图片网址或站内路径…',
+        saveAvatar: '保存头像',
+        extractNameLabel: '角色名称',
+        extractBriefPlaceholder: '一句话定位简述'
       }
     }
 
@@ -1422,6 +1472,47 @@ window.__ModuleLoader__.load({
         min-height: 0;
         overflow-y: auto;
       }
+      .gdm-extract-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px dashed var(--gdm-accent);
+        background: var(--gdm-surface-2);
+      }
+      .gdm-extract-summary {
+        padding: 7px 9px;
+        border-radius: 7px;
+        border: 1px solid var(--gdm-border);
+        background: var(--gdm-surface);
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: var(--gdm-text);
+      }
+      .gdm-extract-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .gdm-extract-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--gdm-border);
+        background: var(--gdm-surface);
+        transition: border-color 0.22s var(--gdm-ease-silk), background-color 0.22s var(--gdm-ease-silk);
+      }
+      .gdm-extract-item.is-selected {
+        border-color: var(--gdm-accent);
+      }
+      .gdm-extract-item.is-existing {
+        opacity: 0.72;
+      }
       .gdm-root button:focus-visible,
       .gdm-root input:focus-visible,
       .gdm-root select:focus-visible,
@@ -1824,6 +1915,7 @@ window.__ModuleLoader__.load({
     }) {
       const [expanded, setExpanded] = React.useState(false)
       const [briefDraft, setBriefDraft] = React.useState(char.brief || '')
+      const [avatarDraft, setAvatarDraft] = React.useState(char.avatarUrl || '')
       const [agendaDraft, setAgendaDraft] = React.useState(() => ({
         title: char.agenda?.title || '',
         progress: Number(char.agenda?.progress) || 0,
@@ -1834,6 +1926,7 @@ window.__ModuleLoader__.load({
       const [confirmRemove, setConfirmRemove] = React.useState(false)
 
       React.useEffect(() => { setBriefDraft(char.brief || '') }, [char.brief])
+      React.useEffect(() => { setAvatarDraft(char.avatarUrl || '') }, [char.avatarUrl])
       React.useEffect(() => {
         setAgendaDraft({
           title: char.agenda?.title || '',
@@ -1860,6 +1953,9 @@ window.__ModuleLoader__.load({
             h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
               h('div', { className: 'gdm-row-start' },
                 h('strong', null, char.name),
+                char.sourceType === 'extracted'
+                  ? h('span', { className: 'gdm-pill', title: char.sourceCardName || '' }, t.extractedBadge)
+                  : null,
                 char.emotion ? h('span', { className: 'gdm-pill is-accent' }, char.emotion) : null,
                 char.needsRebuild ? h('span', { className: 'gdm-pill is-warn' }, t.needsRebuild) : null,
                 char.lastWantsToLeave ? h('span', { className: 'gdm-pill is-warn' }, t.wantsToLeave) : null
@@ -1919,6 +2015,31 @@ window.__ModuleLoader__.load({
                 disabled: busy || cleanStr(briefDraft) === cleanStr(char.brief),
                 onClick: () => onUpdate(char.id, { brief: cleanStr(briefDraft) })
               }, t.saveBrief)
+            )
+          ),
+          h('label', { className: 'gdm-label' },
+            h('span', null, t.avatarUrlLabel),
+            h('div', { className: 'gdm-row' },
+              h('input', {
+                type: 'text',
+                className: 'gdm-input',
+                placeholder: t.avatarUrlPlaceholder,
+                value: avatarDraft,
+                disabled: busy,
+                style: { flex: '1 1 160px' },
+                onChange: e => setAvatarDraft(e.target.value),
+                onBlur: () => {
+                  if (cleanStr(avatarDraft) !== cleanStr(char.avatarUrl)) {
+                    onUpdate(char.id, { avatarUrl: cleanStr(avatarDraft) })
+                  }
+                }
+              }),
+              h('button', {
+                type: 'button',
+                className: 'gdm-btn is-sm',
+                disabled: busy || cleanStr(avatarDraft) === cleanStr(char.avatarUrl),
+                onClick: () => onUpdate(char.id, { avatarUrl: cleanStr(avatarDraft) })
+              }, t.saveAvatar)
             )
           ),
           h('div', { className: 'gdm-subcard' },
@@ -2108,6 +2229,12 @@ window.__ModuleLoader__.load({
       const [error, setError] = React.useState('')
       const [notice, setNotice] = React.useState('')
       const [themeSweeping, setThemeSweeping] = React.useState(false)
+      const [extractOpen, setExtractOpen] = React.useState(false)
+      const [extractLoading, setExtractLoading] = React.useState(false)
+      const [extractCardId, setExtractCardId] = React.useState('')
+      const [extractPreview, setExtractPreview] = React.useState(null)
+      const [extractDrafts, setExtractDrafts] = React.useState({})
+      const [extractError, setExtractError] = React.useState('')
 
       const mountedRef = React.useRef(true)
       const prevStyleRef = React.useRef(uiStyle)
@@ -2235,6 +2362,82 @@ window.__ModuleLoader__.load({
         if (next && cards.length === 0) void loadCards()
       }
 
+      async function handleScanCard(targetCardId, force = false) {
+        const cId = cleanStr(targetCardId)
+        if (!cId || !gameId || extractLoading) return
+        setActiveTab('cast')
+        setExtractOpen(true)
+        setExtractCardId(cId)
+        setExtractLoading(true)
+        setExtractError('')
+        setError('')
+        if (force || extractPreview?.cardId !== cId) {
+          setExtractPreview(null)
+        }
+        try {
+          const res = await ui.callHost(`${PLUGIN_ID}/extract-card-preview`, {
+            gameId,
+            cardId: cId,
+            force: Boolean(force)
+          })
+          if (!mountedRef.current) return
+          const previewChars = Array.isArray(res?.characters) ? res.characters : []
+          const nextDrafts = {}
+          for (const ch of previewChars) {
+            if (!ch?.extractId) continue
+            nextDrafts[ch.extractId] = {
+              selected: !ch.alreadyInGroup,
+              name: ch.name || '',
+              brief: ch.brief || '',
+              present: ch.defaultPresent !== false
+            }
+          }
+          setExtractPreview(res)
+          setExtractDrafts(nextDrafts)
+        } catch (err) {
+          if (mountedRef.current) setExtractError(String(err?.message || err))
+        } finally {
+          if (mountedRef.current) setExtractLoading(false)
+        }
+      }
+
+      async function handleConfirmExtracted() {
+        if (!extractPreview?.cardId || busy) return
+        const previewChars = Array.isArray(extractPreview.characters) ? extractPreview.characters : []
+        const selectedItems = []
+        for (const ch of previewChars) {
+          const draft = extractDrafts[ch.extractId]
+          if (!draft?.selected || ch.alreadyInGroup) continue
+          selectedItems.push({
+            extractId: ch.extractId,
+            name: cleanStr(draft.name) || ch.name,
+            brief: cleanStr(draft.brief) || ch.brief,
+            present: draft.present !== false
+          })
+        }
+        if (selectedItems.length === 0) {
+          setExtractError(t.extractEmptySelection)
+          return
+        }
+        setExtractError('')
+        const res = await runAction(() => ui.callHost(`${PLUGIN_ID}/add-extracted-characters`, {
+          gameId,
+          cardId: extractPreview.cardId,
+          characters: selectedItems,
+          autoConfigureBase: true
+        }))
+        if (res && mountedRef.current) {
+          const addedCount = Array.isArray(res.addedCharacters) ? res.addedCharacters.length : selectedItems.length
+          const skippedCount = Number(res.skippedCount) || 0
+          const msg = t.extractedAddedToast(extractPreview.cardName || extractPreview.cardId, addedCount) +
+            (skippedCount > 0 ? t.extractedSkippedHint(skippedCount) : '')
+          setNotice(msg)
+          setExtractOpen(false)
+          setExtractPreview(null)
+          setExtractDrafts({})
+        }
+      }
+
       async function handleInstallBlankStage(force) {
         if (installingStage) return
         setInstallingStage(true)
@@ -2286,7 +2489,13 @@ window.__ModuleLoader__.load({
       const characters = Array.isArray(state.characters) ? state.characters : []
       const presentChars = characters.filter(c => c.present !== false)
       const offscreenChars = characters.filter(c => c.present === false)
-      const addedCardIds = new Set(characters.map(c => c.cardId))
+      const addedCardIds = new Set(characters.filter(c => c.sourceType !== 'extracted').map(c => c.cardId))
+      const extractedCountByCard = new Map()
+      for (const c of characters) {
+        if (c.sourceType === 'extracted' && c.cardId) {
+          extractedCountByCard.set(c.cardId, (extractedCountByCard.get(c.cardId) || 0) + 1)
+        }
+      }
       const q = cleanStr(search).toLowerCase()
       const filteredCards = cards.filter(card => {
         if (!q) return true
@@ -2326,15 +2535,189 @@ window.__ModuleLoader__.load({
 
       let tabContent = null
       if (activeTab === 'cast') {
+        const previewChars = Array.isArray(extractPreview?.characters) ? extractPreview.characters : []
+        const selectedExtractCount = previewChars.filter(ch => !ch.alreadyInGroup && extractDrafts[ch.extractId]?.selected).length
+        const extractableBaseId = baseCard && !baseCard.isBlankStage && baseCardId ? baseCardId : ''
         tabContent = h('div', { className: 'gdm-card' },
           h('div', { className: 'gdm-row' },
             h('h4', { className: 'gdm-section-title' }, t.tabCast(characters.length)),
-            h('button', {
-              type: 'button',
-              className: 'gdm-btn is-sm is-primary',
-              disabled: busy,
-              onClick: togglePicker
-            }, pickerOpen ? t.collapseLibrary : t.addFromLibrary)
+            h('div', { className: 'gdm-row-start' },
+              h('button', {
+                type: 'button',
+                className: 'gdm-btn is-sm',
+                disabled: busy || extractLoading,
+                onClick: () => {
+                  if (extractableBaseId) {
+                    void handleScanCard(extractableBaseId, false)
+                  } else {
+                    setPickerOpen(true)
+                    if (cards.length === 0) void loadCards()
+                    setNotice(t.extractPickCardHint)
+                  }
+                }
+              }, t.extractFromCardBtn),
+              h('button', {
+                type: 'button',
+                className: 'gdm-btn is-sm is-primary',
+                disabled: busy,
+                onClick: togglePicker
+              }, pickerOpen ? t.collapseLibrary : t.addFromLibrary)
+            )
+          ),
+
+          extractOpen && h('div', { className: 'gdm-extract-card', 'data-gdm-extract-drawer': 'true' },
+            h('div', { className: 'gdm-row' },
+              h('div', { className: 'gdm-row-start', style: { flex: '1 1 160px' } },
+                h('strong', { style: { fontSize: '12.5px' } },
+                  t.extractDrawerTitle(extractPreview?.cardName || extractCardId)
+                ),
+                extractPreview && h('span', { className: `gdm-pill ${extractPreview.fromCache ? 'is-ok' : 'is-accent'}` },
+                  extractPreview.fromCache ? t.extractCacheHit : t.extractFreshScan
+                )
+              ),
+              h('div', { className: 'gdm-row-start' },
+                extractCardId && h('button', {
+                  type: 'button',
+                  className: 'gdm-btn is-sm',
+                  disabled: extractLoading || busy,
+                  onClick: () => void handleScanCard(extractCardId, true)
+                }, t.extractRescanBtn),
+                h('button', {
+                  type: 'button',
+                  className: 'gdm-btn is-sm',
+                  disabled: busy,
+                  onClick: () => {
+                    setExtractOpen(false)
+                    setExtractError('')
+                  }
+                }, t.cancel)
+              )
+            ),
+
+            extractError && h('div', { className: 'gdm-toast is-error', role: 'alert' }, extractError),
+
+            extractLoading
+              ? h('div', { className: 'gdm-muted' }, t.extractLoadingHint)
+              : extractPreview && h(Fragment, null,
+                  extractPreview.totalWorldbookEntries > 0 && h('div', { className: 'gdm-muted' },
+                    t.extractFilteredHint(extractPreview.totalWorldbookEntries, extractPreview.filteredSystemEntries || 0)
+                  ),
+                  extractPreview.sharedWorldSummary && h('div', { className: 'gdm-extract-summary' },
+                    h('strong', { style: { display: 'block', marginBottom: '2px', fontSize: '11px' } }, t.extractSharedWorldLabel),
+                    h('span', null, extractPreview.sharedWorldSummary)
+                  ),
+                  h('div', { className: 'gdm-row' },
+                    h('div', { className: 'gdm-row-start' },
+                      h('button', {
+                        type: 'button',
+                        className: 'gdm-btn is-sm',
+                        onClick: () => {
+                          setExtractDrafts(prev => {
+                            const next = { ...prev }
+                            for (const ch of previewChars) {
+                              if (!ch.alreadyInGroup && next[ch.extractId]) {
+                                next[ch.extractId] = { ...next[ch.extractId], selected: true }
+                              }
+                            }
+                            return next
+                          })
+                        }
+                      }, t.extractSelectAll),
+                      h('button', {
+                        type: 'button',
+                        className: 'gdm-btn is-sm',
+                        onClick: () => {
+                          setExtractDrafts(prev => {
+                            const next = { ...prev }
+                            for (const ch of previewChars) {
+                              if (next[ch.extractId]) {
+                                next[ch.extractId] = { ...next[ch.extractId], selected: false }
+                              }
+                            }
+                            return next
+                          })
+                        }
+                      }, t.extractClearSelection)
+                    ),
+                    h('button', {
+                      type: 'button',
+                      className: 'gdm-btn is-sm is-primary',
+                      disabled: busy || selectedExtractCount === 0,
+                      onClick: () => void handleConfirmExtracted()
+                    }, t.extractConfirmBtn(selectedExtractCount))
+                  ),
+                  h('div', { className: 'gdm-extract-list' },
+                    previewChars.map(ch => {
+                      const draft = extractDrafts[ch.extractId] || {
+                        selected: !ch.alreadyInGroup,
+                        name: ch.name || '',
+                        brief: ch.brief || '',
+                        present: ch.defaultPresent !== false
+                      }
+                      const loreCount = Array.isArray(ch.loreEntryIds) ? ch.loreEntryIds.length : 0
+                      const accent = charAccentColor(ch.extractId || ch.name)
+                      return h('div', {
+                        key: ch.extractId,
+                        className: `gdm-extract-item${draft.selected && !ch.alreadyInGroup ? ' is-selected' : ''}${ch.alreadyInGroup ? ' is-existing' : ''}`,
+                        'data-extract-id': ch.extractId
+                      },
+                        h('div', { className: 'gdm-row' },
+                          h('label', { className: 'gdm-row-start', style: { flex: '1 1 160px', cursor: ch.alreadyInGroup ? 'default' : 'pointer' } },
+                            h('input', {
+                              type: 'checkbox',
+                              checked: !ch.alreadyInGroup && Boolean(draft.selected),
+                              disabled: Boolean(ch.alreadyInGroup) || busy,
+                              onChange: e => {
+                                const checked = Boolean(e.target.checked)
+                                setExtractDrafts(prev => ({
+                                  ...prev,
+                                  [ch.extractId]: { ...draft, selected: checked }
+                                }))
+                              }
+                            }),
+                            h(Avatar, { name: draft.name || ch.name, color: accent, small: true }),
+                            h('strong', null, draft.name || ch.name),
+                            loreCount > 0 ? h('span', { className: 'gdm-pill is-accent' }, t.extractLoreCountPill(loreCount)) : null,
+                            ch.alreadyInGroup ? h('span', { className: 'gdm-pill is-ok' }, t.alreadyInGroup) : null
+                          ),
+                          !ch.alreadyInGroup && h('button', {
+                            type: 'button',
+                            className: `gdm-btn is-sm${draft.present ? ' is-primary' : ''}`,
+                            disabled: busy,
+                            onClick: () => setExtractDrafts(prev => ({
+                              ...prev,
+                              [ch.extractId]: { ...draft, present: !draft.present }
+                            }))
+                          }, draft.present ? t.present : t.offscreen)
+                        ),
+                        !ch.alreadyInGroup && h('div', { className: 'gdm-field-grid' },
+                          h('input', {
+                            type: 'text',
+                            className: 'gdm-input',
+                            'aria-label': t.extractNameLabel,
+                            value: draft.name,
+                            disabled: busy,
+                            onChange: e => setExtractDrafts(prev => ({
+                              ...prev,
+                              [ch.extractId]: { ...draft, name: e.target.value }
+                            }))
+                          }),
+                          h('input', {
+                            type: 'text',
+                            className: 'gdm-input',
+                            placeholder: t.extractBriefPlaceholder,
+                            value: draft.brief,
+                            disabled: busy,
+                            onChange: e => setExtractDrafts(prev => ({
+                              ...prev,
+                              [ch.extractId]: { ...draft, brief: e.target.value }
+                            }))
+                          })
+                        )
+                      )
+                    })
+                  )
+                )
           ),
 
           pickerOpen && h('div', { className: 'gdm-subcard' },
@@ -2362,30 +2745,41 @@ window.__ModuleLoader__.load({
                   : filteredCards.map(card => {
                       const cardId = card.id || card.path
                       const already = addedCardIds.has(cardId)
+                      const extractedCount = extractedCountByCard.get(cardId) || 0
                       const isBase = Boolean(baseCardId && cardId === baseCardId)
+                      const isStage = String(cardId).includes('group-dm-blank-stage')
                       return h('div', { key: cardId, className: 'gdm-picker-item' },
                         h('div', { className: 'gdm-row-start' },
                           h(Avatar, { name: card.name, url: card.imageUrl }),
                           h('span', { style: { fontWeight: 600 } }, card.name || cardId),
-                          isBase ? h('span', { className: 'gdm-pill is-warn' }, t.baseCardPill) : null
+                          isBase ? h('span', { className: 'gdm-pill is-warn' }, t.baseCardPill) : null,
+                          extractedCount > 0 ? h('span', { className: 'gdm-pill is-ok' }, t.extractedCountPill(extractedCount)) : null
                         ),
-                        already
-                          ? h('button', {
-                              type: 'button',
-                              className: 'gdm-btn is-sm',
-                              disabled: true
-                            }, t.alreadyInGroup)
-                          : h('button', {
-                              type: 'button',
-                              className: 'gdm-btn is-sm is-primary',
-                              disabled: busy,
-                              onClick: () => runAction(
-                                () => ui.callHost(`${PLUGIN_ID}/add-character`, {
-                                  gameId, cardId, present: true
-                                }),
-                                t.addedToast(card.name || cardId)
-                              )
-                            }, t.pullIntoGroup)
+                        h('div', { className: 'gdm-row-start' },
+                          !isStage && h('button', {
+                            type: 'button',
+                            className: 'gdm-btn is-sm',
+                            disabled: busy || extractLoading,
+                            onClick: () => void handleScanCard(cardId, false)
+                          }, t.extractCardItemBtn),
+                          already
+                            ? h('button', {
+                                type: 'button',
+                                className: 'gdm-btn is-sm',
+                                disabled: true
+                              }, t.alreadyInGroup)
+                            : h('button', {
+                                type: 'button',
+                                className: 'gdm-btn is-sm is-primary',
+                                disabled: busy,
+                                onClick: () => runAction(
+                                  () => ui.callHost(`${PLUGIN_ID}/add-character`, {
+                                    gameId, cardId, present: true
+                                  }),
+                                  t.addedToast(card.name || cardId)
+                                )
+                              }, t.pullIntoGroup)
+                        )
                       )
                     })
             )
@@ -2741,12 +3135,20 @@ window.__ModuleLoader__.load({
                       }),
                       h('span', { style: { fontWeight: 600 } }, t.ignoreBasePersona)
                     ),
-                    blankStageStatus && blankStageStatus.installed === false && blankStageStatus.canAutoInstall !== false && h('button', {
-                      type: 'button',
-                      className: 'gdm-btn is-sm is-primary',
-                      disabled: busy || installingStage,
-                      onClick: () => void handleInstallBlankStage(false)
-                    }, installingStage ? t.installingBlankStage : t.installBlankStageBtn)
+                    h('div', { className: 'gdm-row-start' },
+                      h('button', {
+                        type: 'button',
+                        className: 'gdm-btn is-sm is-primary',
+                        disabled: busy || extractLoading,
+                        onClick: () => void handleScanCard(baseCard.cardId, false)
+                      }, t.extractBaseCardBtn),
+                      blankStageStatus && blankStageStatus.installed === false && blankStageStatus.canAutoInstall !== false && h('button', {
+                        type: 'button',
+                        className: 'gdm-btn is-sm',
+                        disabled: busy || installingStage,
+                        onClick: () => void handleInstallBlankStage(false)
+                      }, installingStage ? t.installingBlankStage : t.installBlankStageBtn)
+                    )
                   )
                 )
               : null

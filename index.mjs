@@ -1,5 +1,6 @@
 import { buildGroupContextSnapshot } from './lib/dm-orchestrator.mjs'
 import { createActorPool } from './lib/actor-pool.mjs'
+import { createExtractionStore, extractCharactersFromCard } from './lib/card-extractor.mjs'
 import { createCastStore } from './lib/cast-store.mjs'
 import { createDmOrchestrator } from './lib/dm-orchestrator.mjs'
 import { createOffscreenEngine } from './lib/offscreen-engine.mjs'
@@ -26,7 +27,8 @@ export function apply(ctx, options = {}) {
     throw new Error('群聊剧场插件需要支持 registerTool 与 member 的 DSH Tavern v3.6+ 版本')
   }
 
-  const castStore = createCastStore({ tavern })
+  const extractionStore = createExtractionStore({ tavern })
+  const castStore = createCastStore({ tavern, extractionStore })
   const actorPool = createActorPool({ tavern })
   const stageCardInstaller = createStageCardInstaller({
     tavern,
@@ -213,6 +215,69 @@ export function apply(ctx, options = {}) {
     }
   }))
 
+  disposers.push(tavern.handle(`${name}/extract-card-preview`, async ({ gameId, cardId, force = false } = {}) => {
+    const id = requireGameId(gameId)
+    const baseCard = await detectBaseCard(id)
+    const targetCardId = cleanStr(cardId) || baseCard.cardId
+    if (!targetCardId) {
+      throw new Error('请选择要扫描的多角色卡片（未检测到当前底座卡）')
+    }
+    if (targetCardId.includes('group-dm-blank-stage')) {
+      throw new Error('空白 DM 舞台卡不包含角色，请选择其他多角色卡进行剥离')
+    }
+    const state = await castStore.readState(id)
+    const bundle = await extractCharactersFromCard({
+      tavern,
+      extractionStore,
+      gameId: id,
+      cardId: targetCardId,
+      state,
+      force: Boolean(force)
+    })
+    const existingSet = new Set(
+      state.characters
+        .filter(c => c.sourceType === 'extracted' && c.cardId === targetCardId && c.extractId)
+        .map(c => c.extractId)
+    )
+    const characters = (bundle.characters || []).map(item => ({
+      ...item,
+      alreadyInGroup: existingSet.has(item.extractId)
+    }))
+    return {
+      ok: true,
+      ...bundle,
+      characters
+    }
+  }))
+
+  disposers.push(tavern.handle(`${name}/add-extracted-characters`, async ({ gameId, cardId, characters = [], autoConfigureBase = true } = {}) => {
+    const id = requireGameId(gameId)
+    const cId = cleanStr(cardId)
+    if (!cId) throw new Error('缺少多角色来源卡 cardId')
+    if (!Array.isArray(characters) || characters.length === 0) {
+      throw new Error('请至少勾选 1 位要加入群聊的角色')
+    }
+    for (const item of characters) {
+      if (item?.model !== null && item?.model !== undefined) {
+        await validateModelSelection(id, item.model)
+      }
+    }
+    const baseCard = await detectBaseCard(id)
+    const isBaseNonBlank = Boolean(!baseCard.isBlankStage && baseCard.cardId && baseCard.cardId === cId)
+    const { state: nextState, addedCharacters, skippedCount } = await castStore.addExtractedCharacters(id, {
+      cardId: cId,
+      items: characters,
+      autoEnable: Boolean(autoConfigureBase && isBaseNonBlank),
+      autoIgnoreBase: Boolean(autoConfigureBase && isBaseNonBlank)
+    })
+    await publishGroupState(id, nextState)
+    return {
+      ...(await presentState(id, nextState)),
+      addedCharacters,
+      skippedCount
+    }
+  }))
+
   disposers.push(tavern.handle(`${name}/remove-character`, async ({ gameId, charId } = {}) => {
     const id = requireGameId(gameId)
     const targetId = cleanStr(charId)
@@ -251,9 +316,9 @@ export function apply(ctx, options = {}) {
     if (!existing) throw new Error(`未找到角色：${targetId}`)
 
     const oldMemberKey = existing.memberKey
-    const compiled = await castStore.ensureCompiledCard({
+    const compiled = await castStore.ensureCompiledForCharacter({
       gameId: id,
-      cardId: existing.cardId,
+      char: existing,
       force: true
     }).catch(() => null)
 

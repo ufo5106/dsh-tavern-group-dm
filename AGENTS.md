@@ -73,6 +73,13 @@ flowchart LR
 - On first plugin enable, safely writes `cards/group-dm-blank-stage.json` into the tavern character library without overwriting existing files or reviving user-deleted cards on restart.
 - Provides RPC actions for manual one-click install/restore and fallback download of `assets/group-dm-blank-stage-v2.json`.
 
+### 2.8 Multi-Character Card Extractor (`lib/card-extractor.mjs`)
+- Scans any multi-character / harem card (active base card or library card) via a **stateless** one-off `tavern.runTask` call (`taskName: 'group-extract'`, no `member`/`history`/`opening`/`ephemeral`).
+- Pre-filters MVU/status-panel/initvar/writing-rule worldbook entries before extraction and strips hallucinated or private-character IDs from `sharedLoreEntryIds`.
+- Persists extracted bundles in `tavern.savePluginData` under `extractedCards` (preserving unrelated top-level keys such as `blankStageAutoInstalled`), keyed by `cardId` + 16-hex SHA-256 `sourceHash` with a 40-card LRU cap.
+- `saveGameData` stores only lightweight references (`sourceType: 'extracted'`, `extractId`, `sourceCardName`, `aliases`) well under the `58 KB` budget; compiled profiles are cached in memory under `gameId::cardId#extractId` and mapped by `char.id` during `consult_characters` so same-`cardId` actors never collide.
+- Exposed RPC endpoints: `${name}/extract-card-preview` (`{ gameId, cardId?, force? }`) and `${name}/add-extracted-characters` (`{ gameId, cardId, characters, autoConfigureBase? }`).
+
 ---
 
 ## 3. Directory & Module Map
@@ -93,13 +100,15 @@ dsh-tavern-group-dm/
 │   └── group-dm-blank-stage.json     # Built-in DSH workspace blank DM stage card (3 greetings)
 ├── lib/
 │   ├── actor-pool.mjs                # Subagent pool, read_own_lore, 25k compression, 45s timeout breaker
-│   ├── card-compiler.mjs             # Card compilation, macro substitution, L0 trimming, bigram lore search
+│   ├── card-compiler.mjs             # Card compilation, extracted actor isolation, macro substitution, bigram lore search
+│   ├── card-extractor.mjs            # Multi-character card scanner, system-entry pre-filter & pluginData cache
 │   ├── cast-store.mjs                # Persistent cast state (< 58 KB budget control)
 │   ├── dm-orchestrator.mjs           # consult_characters tool, DM prompt assembly, turn settlement
 │   ├── offscreen-engine.mjs          # Offscreen agenda engine & guideSource lifecycle
 │   ├── stage-card-installer.mjs      # First-run stage card install & manual restore
 │   └── timeline-sync.mjs             # Rollback/regenerate/edit/fork memory reconstruction
 └── tests/
+    ├── card-extractor.test.mjs       # Multi-character extraction, isolation, cache & same-card actor tests
     ├── phase1-host.test.mjs          # Host flow, isolation, and budget tests
     ├── phase2-features.test.mjs      # Lore retrieval, 25k compression, and offscreen engine tests
     ├── stage-card-installer.test.mjs # Stage card auto-install and restore tests
@@ -110,7 +119,7 @@ dsh-tavern-group-dm/
 
 ## 4. Verification Commands
 
-Run syntax checks and the 23-test `node:test` suite from `dsh-tavern-group-dm/`:
+Run syntax checks and the 29-test `node:test` suite from `dsh-tavern-group-dm/`:
 
 ```bash
 npm test
